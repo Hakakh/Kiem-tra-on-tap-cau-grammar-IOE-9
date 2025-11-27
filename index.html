@@ -1,0 +1,1495 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English-Vietnamese Vocabulary Practice</title>
+    <meta name="description" content="Practice English and Vietnamese grammar sentences for IOE Grade 9. An interactive flashcard game to improve reading and translation skills.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="importmap">
+    {
+      "imports": {
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "react": "https://esm.sh/react@18.2.0"
+      }
+    }
+    </script>
+    <style>
+      @keyframes fade-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fade-in {
+        animation: fade-in 0.5s ease-out forwards;
+      }
+    </style>
+</head>
+<body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    <script type="module">
+        import React, { useState, useEffect, useMemo, useCallback } from 'react';
+        import ReactDOM from 'react-dom/client';
+
+        // --- Types & Enums ---
+        const GameState = {
+            READ: 'READ',
+            TRANSLATE: 'TRANSLATE',
+            REVEAL: 'REVEAL',
+            COMPLETE: 'COMPLETE',
+        };
+
+        const AppState = {
+            SELECT_TOPIC: 'SELECT_TOPIC',
+            PLAY_GAME: 'PLAY_GAME'
+        };
+
+        // --- Data ---
+        const TOPICS_DATA = [
+            {
+                title: '1. Câu đơn, ghép, phức', pairs: [
+                    { english: "She loves reading books every evening.", vietnamese: "Cô ấy thích đọc sách mỗi tối." },
+                    { english: "My father works in a hospital.", vietnamese: "Bố tôi làm việc trong bệnh viện." },
+                    { english: "The sun rises in the east.", vietnamese: "Mặt trời mọc ở hướng đông." },
+                    { english: "They play football after school.", vietnamese: "Họ chơi bóng đá sau giờ học." },
+                    { english: "I wanted to go out, but it started to rain.", vietnamese: "Tôi muốn ra ngoài, nhưng trời bắt đầu mưa." },
+                    { english: "She studied hard, so she passed the exam.", vietnamese: "Cô ấy học chăm chỉ, vì vậy cô ấy đã đậu kỳ thi." },
+                    { english: "You can stay here, or you can come with us.", vietnamese: "Bạn có thể ở lại đây, hoặc bạn có thể đi với chúng tôi." },
+                    { english: "I finished my homework, and then I watched a movie.", vietnamese: "Tôi đã làm xong bài tập, và sau đó tôi xem một bộ phim." },
+                    { english: "The weather was cold, but we still went camping.", vietnamese: "Thời tiết lạnh, nhưng chúng tôi vẫn đi cắm trại." },
+                    { english: "You can stay at home, or you can join us at the park.", vietnamese: "Bạn có thể ở nhà, hoặc bạn có thể tham gia cùng chúng tôi tại công viên." },
+                    { english: "She wanted to buy the dress, but it was too expensive.", vietnamese: "Cô ấy muốn mua chiếc váy, nhưng nó quá đắt." },
+                    { english: "He didn't study for the test, so he got a bad grade.", vietnamese: "Anh ấy không học bài cho bài kiểm tra, vì vậy anh ấy bị điểm kém." },
+                    { english: "I like tea, but my brother prefers coffee.", vietnamese: "Tôi thích trà, nhưng anh trai tôi thích cà phê hơn." },
+                    { english: "The bus was late, yet nobody complained.", vietnamese: "Xe buýt đến muộn, tuy nhiên không ai phàn nàn." },
+                    { english: "The teacher spoke clearly, and the students took notes carefully.", vietnamese: "Giáo viên nói rõ ràng, và học sinh ghi chép cẩn thận." },
+                    { english: "We can go to the beach today, or we can wait until tomorrow.", vietnamese: "Chúng ta có thể đi biển hôm nay, hoặc chúng ta có thể đợi đến ngày mai." },
+                    { english: "They were tired, so they went to bed early.", vietnamese: "Họ mệt, vì vậy họ đi ngủ sớm." },
+                    { english: "I didn't go to school because I was sick.", vietnamese: "Tôi không đến trường vì tôi bị ốm." },
+                    { english: "Although it was cold, they went swimming.", vietnamese: "Mặc dù trời lạnh, họ vẫn đi bơi." },
+                    { english: "I know the man who lives next door.", vietnamese: "Tôi biết người đàn ông sống ở nhà bên cạnh." },
+                    { english: "I stayed at home because it was raining.", vietnamese: "Tôi ở nhà vì trời đang mưa." },
+                    { english: "When I got to the station, the train had already left.", vietnamese: "Khi tôi đến ga, tàu đã rời đi." },
+                    { english: "Although she was tired, she continued working.", vietnamese: "Mặc dù cô ấy mệt, cô ấy vẫn tiếp tục làm việc." },
+                    { english: "If you study hard, you will pass the exam.", vietnamese: "Nếu bạn học chăm chỉ, bạn sẽ đỗ kỳ thi." },
+                    { english: "I know the girl who helped me yesterday.", vietnamese: "Tôi biết cô gái đã giúp tôi hôm qua." },
+                    { english: "We couldn't go out because my mother was sick.", vietnamese: "Chúng tôi không thể ra ngoài vì mẹ tôi bị ốm." },
+                    { english: "He didn't go to the party since he had a lot of homework.", vietnamese: "Anh ấy không đến bữa tiệc vì anh ấy có nhiều bài tập về nhà." },
+                    { english: "After she finished her meal, she went out for a walk.", vietnamese: "Sau khi cô ấy ăn xong, cô ấy đã ra ngoài đi dạo." },
+                    { english: "The book that I borrowed from you is really interesting.", vietnamese: "Cuốn sách mà tôi mượn từ bạn thực sự thú vị." },
+                    { english: "While I was walking to school, I met my old friend.", vietnamese: "Trong khi tôi đang đi bộ đến trường, tôi đã gặp một người bạn cũ." }
+                ]
+            },
+            {
+                title: '2. Câu điều kiện', pairs: [
+                    { english: "If they go to the mountains next week, they will be able to ski.", vietnamese: "Nếu họ đi đến vùng núi vào tuần tới, họ sẽ có thể trượt tuyết." },
+                    { english: "If I hadn't stayed up late last night, I wouldn't be tired now.", vietnamese: "Nếu tôi không thức khuya tối qua, bây giờ tôi đã không mệt." },
+                    { english: "If it rains tomorrow, we will stay at home.", vietnamese: "Nếu ngày mai trời mưa, chúng tôi sẽ ở nhà." },
+                    { english: "If you study hard, you will pass the exam.", vietnamese: "Nếu bạn học chăm chỉ, bạn sẽ vượt qua kỳ thi." },
+                    { english: "If I see her, I'll tell her the news.", vietnamese: "Nếu tôi gặp cô ấy, tôi sẽ nói cho cô ấy biết tin tức." },
+                    { english: "If we hurry, we can catch the bus.", vietnamese: "Nếu chúng ta nhanh lên, chúng ta có thể bắt kịp xe buýt." },
+                    { english: "If you don't water the plants, they will die.", vietnamese: "Nếu bạn không tưới cây, chúng sẽ chết." },
+                    { english: "If I were you, I would take that job.", vietnamese: "Nếu tôi là bạn, tôi sẽ nhận công việc đó." },
+                    { english: "If he had more money, he could buy a new car.", vietnamese: "Nếu anh ấy có nhiều tiền hơn, anh ấy có thể mua một chiếc xe mới." },
+                    { english: "If it didn't rain so much, we could go for a walk.", vietnamese: "Nếu trời không mưa nhiều, chúng ta có thể đi dạo." },
+                    { english: "If I knew her phone number, I would call her.", vietnamese: "Nếu tôi biết số điện thoại của cô ấy, tôi sẽ gọi cho cô ấy." },
+                    { english: "If they lived nearer, we would visit them more often.", vietnamese: "Nếu họ sống gần hơn, chúng tôi sẽ đến thăm họ thường xuyên hơn." },
+                    { english: "If I had known about the meeting, I would have gone.", vietnamese: "Nếu tôi biết về cuộc họp, tôi đã đi rồi." },
+                    { english: "If she had studied harder, she would have passed the exam.", vietnamese: "Nếu cô ấy học chăm chỉ hơn, cô ấy đã có thể vượt qua kỳ thi." },
+                    { english: "If they had left earlier, they could have caught the train.", vietnamese: "Nếu họ rời đi sớm hơn, họ đã có thể bắt kịp chuyến tàu." },
+                    { english: "If it hadn't rained, we would have played football.", vietnamese: "Nếu trời không mưa, chúng tôi đã chơi bóng đá." },
+                    { english: "If you had told me, I might have helped you.", vietnamese: "Nếu bạn nói với tôi, tôi có thể đã giúp bạn." },
+                    { english: "If I had taken the job, I would be living in Hanoi now.", vietnamese: "Nếu tôi nhận công việc đó, bây giờ tôi đã sống ở Hà Nội." },
+                    { english: "If he had studied medicine, he would be a doctor today.", vietnamese: "Nếu anh ấy học y, hôm nay anh ấy đã là một bác sĩ." },
+                    { english: "If we hadn't missed the flight, we would be in Paris now.", vietnamese: "Nếu chúng tôi không lỡ chuyến bay, bây giờ chúng tôi đã ở Paris." },
+                    { english: "If I were taller, I could have joined the basketball team.", vietnamese: "Nếu tôi cao hơn, tôi đã có thể tham gia đội bóng rổ." },
+                    { english: "If she spoke English well, she would have gotten that job.", vietnamese: "Nếu cô ấy nói tiếng Anh tốt, cô ấy đã có được công việc đó." }
+                ]
+            },
+            {
+                title: '3. Câu cảm thán, mệnh lệnh, hỏi đuôi', pairs: [
+                    { english: "Nobody saw Tom go out, did they?", vietnamese: "Không ai thấy Tom đi ra ngoài, phải không?" },
+                    { english: "Monkey can't sing, can they?", vietnamese: "Khỉ không biết hát, phải không?" },
+                    { english: "What a beautiful day it is!", vietnamese: "Thật là một ngày đẹp trời!" },
+                    { english: "How delicious this cake tastes!", vietnamese: "Cái bánh này ngon làm sao!" },
+                    { english: "What an exciting movie we watched last night!", vietnamese: "Chúng ta đã xem một bộ phim thật hấp dẫn tối qua!" },
+                    { english: "How fast she runs!", vietnamese: "Cô ấy chạy nhanh thật!" },
+                    { english: "What a pity you can't come with us!", vietnamese: "Thật tiếc bạn không thể đi cùng chúng tôi!" },
+                    { english: "Please sit down and open your books.", vietnamese: "Mời ngồi xuống và mở sách ra." },
+                    { english: "Don't be late for school again!", vietnamese: "Đừng đi học muộn nữa nhé!" },
+                    { english: "Turn off the lights when you leave the room.", vietnamese: "Tắt đèn khi bạn rời khỏi phòng." },
+                    { english: "Let's go out for a walk this evening.", vietnamese: "Tối nay chúng ta ra ngoài đi dạo nhé." },
+                    { english: "Be quiet while the teacher is speaking.", vietnamese: "Hãy im lặng khi giáo viên đang nói." },
+                    { english: "You're a student, aren't you?", vietnamese: "Bạn là học sinh, phải không?" },
+                    { english: "She doesn't like coffee, does she?", vietnamese: "Cô ấy không thích cà phê, phải không?" },
+                    { english: "Let's go for a walk, shall we?", vietnamese: "Chúng ta đi dạo nhé?" },
+                    { english: "Nobody called you, did they?", vietnamese: "Không có ai gọi bạn, phải không?" },
+                    { english: "He can swim very well, can't he?", vietnamese: "Anh ấy có thể bơi rất giỏi, phải không?" }
+                ]
+            },
+            {
+                title: '4. Câu rút gọn & Đảo ngữ', pairs: [
+                    { english: "Arriving at the party, we saw Ruth standing alone.", vietnamese: "Đến bữa tiệc, chúng tôi thấy Ruth đứng một mình." },
+                    { english: "Seeing the police, the thief ran away.", vietnamese: "Thấy cảnh sát, tên trộm đã bỏ chạy." },
+                    { english: "Having finished his homework, Tom went out to play.", vietnamese: "Làm xong bài tập, Tom đã ra ngoài chơi." },
+                    { english: "Walking along the beach, we found some beautiful shells.", vietnamese: "Đi dạo dọc bờ biển, chúng tôi tìm thấy một vài vỏ sò đẹp." },
+                    { english: "Built in the 18th century, the house is still in good condition.", vietnamese: "Được xây dựng vào thế kỷ 18, ngôi nhà vẫn còn trong tình trạng tốt." },
+                    { english: "Not knowing what to do, she asked her teacher for help.", vietnamese: "Không biết phải làm gì, cô ấy đã nhờ giáo viên giúp đỡ." },
+                    { english: "Only at weekend do I take my kid to Water Park.", vietnamese: "Chỉ vào cuối tuần tôi mới đưa con đi Công viên nước." },
+                    { english: "Never have I been so tired before.", vietnamese: "Tôi chưa bao giờ mệt như thế này." },
+                    { english: "Rarely do we eat fast food at home.", vietnamese: "Chúng tôi hiếm khi ăn đồ ăn nhanh ở nhà." },
+                    { english: "Only then did I understand the lesson.", vietnamese: "Chỉ đến lúc đó tôi mới hiểu bài học." },
+                    { english: "Not until last night did he finish his homework.", vietnamese: "Mãi đến tối qua anh ấy mới làm xong bài tập." },
+                    { english: "Little did they know about the surprise party.", vietnamese: "Họ hầu như không biết gì về bữa tiệc bất ngờ đó." }
+                ]
+            },
+            {
+                title: '5. Thì Hiện Tại Đơn', pairs: [
+                    { english: "I play football every day.", vietnamese: "Tôi chơi bóng đá mỗi ngày." },
+                    { english: "She goes to school by bike.", vietnamese: "Cô ấy đến trường bằng xe đạp." },
+                    { english: "We like ice cream.", vietnamese: "Chúng tôi thích kem." },
+                    { english: "He watches TV in the evening.", vietnamese: "Anh ấy xem TV vào buổi tối." },
+                    { english: "They live in Hanoi.", vietnamese: "Họ sống ở Hà Nội." },
+                    { english: "My brother reads books on weekends.", vietnamese: "Anh trai tôi đọc sách vào cuối tuần." },
+                    { english: "I have breakfast at 7 a.m.", vietnamese: "Tôi ăn sáng lúc 7 giờ sáng." },
+                    { english: "She studies English every day.", vietnamese: "Cô ấy học tiếng Anh mỗi ngày." },
+                    { english: "The cat sleeps on the sofa.", vietnamese: "Con mèo ngủ trên ghế sofa." },
+                    { english: "We enjoy music.", vietnamese: "Chúng tôi thưởng thức âm nhạc." },
+                    { english: "I don't play football on Sundays.", vietnamese: "Tôi không chơi bóng đá vào các ngày Chủ nhật." },
+                    { english: "She doesn't go to school by bus.", vietnamese: "Cô ấy không đi học bằng xe buýt." },
+                    { english: "We don't like spicy food.", vietnamese: "Chúng tôi không thích đồ ăn cay." },
+                    { english: "He doesn't watch TV at night.", vietnamese: "Anh ấy không xem TV vào ban đêm." },
+                    { english: "They don't live in Saigon.", vietnamese: "Họ không sống ở Sài Gòn." },
+                    { english: "My brother doesn't read comics.", vietnamese: "Anh trai tôi không đọc truyện tranh." },
+                    { english: "I don't have lunch at 12 o'clock.", vietnamese: "Tôi không ăn trưa lúc 12 giờ." },
+                    { english: "She doesn't study French.", vietnamese: "Cô ấy không học tiếng Pháp." },
+                    { english: "The dog doesn't sleep in the garden.", vietnamese: "Con chó không ngủ trong vườn." },
+                    { english: "We don't enjoy scary movies.", vietnamese: "Chúng tôi không thích phim kinh dị." },
+                    { english: "Do you play football every day?", vietnamese: "Bạn có chơi bóng đá mỗi ngày không?" },
+                    { english: "Does she go to school by bike?", vietnamese: "Cô ấy có đi học bằng xe đạp không?" },
+                    { english: "Do we like ice cream?", vietnamese: "Chúng ta có thích kem không?" },
+                    { english: "Does he watch TV in the evening?", vietnamese: "Anh ấy có xem TV vào buổi tối không?" },
+                    { english: "Do they live in Hanoi?", vietnamese: "Họ có sống ở Hà Nội không?" },
+                    { english: "Does your brother read books on weekends?", vietnamese: "Anh trai bạn có đọc sách vào cuối tuần không?" },
+                    { english: "Do you have breakfast at 7 a.m.?", vietnamese: "Bạn có ăn sáng lúc 7 giờ sáng không?" },
+                    { english: "Does she study English every day?", vietnamese: "Cô ấy có học tiếng Anh mỗi ngày không?" },
+                    { english: "Does the cat sleep on the sofa?", vietnamese: "Con mèo có ngủ trên ghế sofa không?" },
+                    { english: "Do we enjoy music?", vietnamese: "Chúng ta có thưởng thức âm nhạc không?" }
+                ]
+            },
+            {
+                title: '6. Thì Quá Khứ Đơn', pairs: [
+                    { english: "I played football yesterday.", vietnamese: "Hôm qua tôi đã chơi bóng đá." },
+                    { english: "She went to school by bike yesterday.", vietnamese: "Hôm qua cô ấy đã đi học bằng xe đạp." },
+                    { english: "We liked the movie last night.", vietnamese: "Tối qua chúng tôi đã thích bộ phim." },
+                    { english: "He watched TV after dinner.", vietnamese: "Anh ấy đã xem TV sau bữa tối." },
+                    { english: "They lived in Hanoi when they were children.", vietnamese: "Họ đã sống ở Hà Nội khi còn nhỏ." },
+                    { english: "My brother read a book last weekend.", vietnamese: "Anh trai tôi đã đọc một cuốn sách cuối tuần trước." },
+                    { english: "I had breakfast at 7 a.m. yesterday.", vietnamese: "Hôm qua tôi đã ăn sáng lúc 7 giờ sáng." },
+                    { english: "She studied English last night.", vietnamese: "Tối qua cô ấy đã học tiếng Anh." },
+                    { english: "The cat slept on the sofa all day.", vietnamese: "Con mèo đã ngủ trên ghế sofa cả ngày." },
+                    { english: "We enjoyed the party yesterday.", vietnamese: "Hôm qua chúng tôi đã vui ở bữa tiệc." },
+                    { english: "I didn't play football yesterday.", vietnamese: "Hôm qua tôi đã không chơi bóng đá." },
+                    { english: "She didn't go to school by bus yesterday.", vietnamese: "Hôm qua cô ấy đã không đi học bằng xe buýt." },
+                    { english: "We didn't like the food at the restaurant.", vietnamese: "Chúng tôi đã không thích đồ ăn ở nhà hàng." },
+                    { english: "He didn't watch TV last night.", vietnamese: "Tối qua anh ấy đã không xem TV." },
+                    { english: "They didn't live in Saigon when they were kids.", vietnamese: "Họ đã không sống ở Sài Gòn khi còn nhỏ." },
+                    { english: "My brother didn't read any comics last weekend.", vietnamese: "Anh trai tôi đã không đọc truyện tranh nào cuối tuần trước." },
+                    { english: "I didn't have lunch at 12 o'clock yesterday.", vietnamese: "Hôm qua tôi đã không ăn trưa lúc 12 giờ." },
+                    { english: "She didn't study French yesterday.", vietnamese: "Hôm qua cô ấy đã không học tiếng Pháp." },
+                    { english: "The dog didn't sleep in the garden yesterday.", vietnamese: "Hôm qua con chó đã không ngủ trong vườn." },
+                    { english: "We didn't enjoy the movie.", vietnamese: "Chúng tôi đã không thích bộ phim." },
+                    { english: "Did you play football yesterday?", vietnamese: "Hôm qua bạn có chơi bóng đá không?" },
+                    { english: "Did she go to school by bike yesterday?", vietnamese: "Hôm qua cô ấy có đi học bằng xe đạp không?" },
+                    { english: "Did we like the movie last night?", vietnamese: "Tối qua chúng ta có thích bộ phim không?" },
+                    { english: "Did he watch TV after dinner?", vietnamese: "Anh ấy có xem TV sau bữa tối không?" },
+                    { english: "Did they live in Hanoi when they were children?", vietnamese: "Họ có sống ở Hà Nội khi còn nhỏ không?" },
+                    { english: "Did your brother read a book last weekend?", vietnamese: "Anh trai bạn có đọc sách vào cuối tuần trước không?" },
+                    { english: "Did you have breakfast at 7 a.m. yesterday?", vietnamese: "Hôm qua bạn có ăn sáng lúc 7 giờ sáng không?" },
+                    { english: "Did she study English last night?", vietnamese: "Tối qua cô ấy có học tiếng Anh không?" },
+                    { english: "Did the cat sleep on the sofa all day?", vietnamese: "Con mèo có ngủ trên ghế sofa cả ngày không?" },
+                    { english: "Did we enjoy the party yesterday?", vietnamese: "Hôm qua chúng ta có vui ở bữa tiệc không?" }
+                ]
+            },
+            {
+                title: '7. Thì Tương Lai Đơn', pairs: [
+                    { english: "I will play football tomorrow.", vietnamese: "Tôi sẽ chơi bóng đá vào ngày mai." },
+                    { english: "She will go to school by bike next week.", vietnamese: "Cô ấy sẽ đi học bằng xe đạp vào tuần tới." },
+                    { english: "We will like the new movie.", vietnamese: "Chúng tôi sẽ thích bộ phim mới." },
+                    { english: "He will watch TV in the evening.", vietnamese: "Anh ấy sẽ xem TV vào buổi tối." },
+                    { english: "They will live in Hanoi next year.", vietnamese: "Họ sẽ sống ở Hà Nội vào năm tới." },
+                    { english: "My brother will read a book tonight.", vietnamese: "Anh trai tôi sẽ đọc một cuốn sách tối nay." },
+                    { english: "I will have breakfast at 7 a.m. tomorrow.", vietnamese: "Tôi sẽ ăn sáng lúc 7 giờ sáng ngày mai." },
+                    { english: "She will study English tomorrow.", vietnamese: "Cô ấy sẽ học tiếng Anh vào ngày mai." },
+                    { english: "The cat will sleep on the sofa.", vietnamese: "Con mèo sẽ ngủ trên ghế sofa." },
+                    { english: "We will enjoy the party tomorrow.", vietnamese: "Chúng tôi sẽ tận hưởng bữa tiệc vào ngày mai." },
+                    { english: "I won't play football tomorrow.", vietnamese: "Tôi sẽ không chơi bóng đá vào ngày mai." },
+                    { english: "She won't go to school by bus.", vietnamese: "Cô ấy sẽ không đi học bằng xe buýt." },
+                    { english: "We won't like the food.", vietnamese: "Chúng tôi sẽ không thích đồ ăn." },
+                    { english: "He won't watch TV tonight.", vietnamese: "Anh ấy sẽ không xem TV tối nay." },
+                    { english: "They won't live in Saigon next year.", vietnamese: "Họ sẽ không sống ở Sài Gòn vào năm tới." },
+                    { english: "My brother won't read comics tonight.", vietnamese: "Anh trai tôi sẽ không đọc truyện tranh tối nay." },
+                    { english: "I won't have lunch at 12 o'clock tomorrow.", vietnamese: "Tôi sẽ không ăn trưa lúc 12 giờ ngày mai." },
+                    { english: "She won't study French tomorrow.", vietnamese: "Cô ấy sẽ không học tiếng Pháp vào ngày mai." },
+                    { english: "The dog will not sleep in the garden.", vietnamese: "Con chó sẽ không ngủ trong vườn." },
+                    { english: "We won't enjoy the movie.", vietnamese: "Chúng tôi sẽ không thích bộ phim." },
+                    { english: "Will you play football tomorrow?", vietnamese: "Bạn sẽ chơi bóng đá vào ngày mai chứ?" },
+                    { english: "Will she go to school by bike next week?", vietnamese: "Cô ấy sẽ đi học bằng xe đạp vào tuần tới chứ?" },
+                    { english: "Will we like the new movie?", vietnamese: "Chúng ta sẽ thích bộ phim mới chứ?" },
+                    { english: "Will he watch TV in the evening?", vietnamese: "Anh ấy sẽ xem TV vào buổi tối chứ?" },
+                    { english: "Will they live in Hanoi next year?", vietnamese: "Họ sẽ sống ở Hà Nội vào năm tới chứ?" },
+                    { english: "Will your brother read a book tonight?", vietnamese: "Anh trai bạn sẽ đọc sách tối nay chứ?" },
+                    { english: "Will you have breakfast at 7 a.m. tomorrow?", vietnamese: "Bạn sẽ ăn sáng lúc 7 giờ sáng mai chứ?" },
+                    { english: "Will she study English tomorrow?", vietnamese: "Cô ấy sẽ học tiếng Anh vào ngày mai chứ?" },
+                    { english: "Will the cat sleep on the sofa?", vietnamese: "Con mèo sẽ ngủ trên ghế sofa chứ?" },
+                    { english: "Will we enjoy the party tomorrow?", vietnamese: "Chúng ta sẽ tận hưởng bữa tiệc vào ngày mai chứ?" }
+                ]
+            },
+            {
+                title: '8. Thì Hiện Tại Tiếp Diễn', pairs: [
+                    { english: "I am playing football now.", vietnamese: "Bây giờ tôi đang chơi bóng đá." },
+                    { english: "She is going to school at the moment.", vietnamese: "Lúc này cô ấy đang đi học." },
+                    { english: "We are watching TV in the living room.", vietnamese: "Chúng tôi đang xem TV trong phòng khách." },
+                    { english: "He is reading a book now.", vietnamese: "Bây giờ anh ấy đang đọc sách." },
+                    { english: "They are eating lunch at the table.", vietnamese: "Họ đang ăn trưa tại bàn." },
+                    { english: "My brother is listening to music.", vietnamese: "Anh trai tôi đang nghe nhạc." },
+                    { english: "I am studying English right now.", vietnamese: "Ngay bây giờ tôi đang học tiếng Anh." },
+                    { english: "She is cooking dinner.", vietnamese: "Cô ấy đang nấu bữa tối." },
+                    { english: "The cat is sleeping on the sofa.", vietnamese: "Con mèo đang ngủ trên ghế sofa." },
+                    { english: "We are enjoying the party.", vietnamese: "Chúng tôi đang tận hưởng bữa tiệc." },
+                    { english: "I am not playing football now.", vietnamese: "Bây giờ tôi không đang chơi bóng đá." },
+                    { english: "She is not going to school at the moment.", vietnamese: "Lúc này cô ấy không đang đi học." },
+                    { english: "We are not watching TV.", vietnamese: "Chúng tôi không đang xem TV." },
+                    { english: "He is not reading a book.", vietnamese: "Anh ấy không đang đọc sách." },
+                    { english: "They are not eating lunch now.", vietnamese: "Bây giờ họ không đang ăn trưa." },
+                    { english: "My brother is not listening to music.", vietnamese: "Anh trai tôi không đang nghe nhạc." },
+                    { english: "I am not studying English.", vietnamese: "Tôi không đang học tiếng Anh." },
+                    { english: "She is not cooking dinner.", vietnamese: "Cô ấy không đang nấu bữa tối." },
+                    { english: "The dog is not sleeping on the sofa.", vietnamese: "Con chó không đang ngủ trên ghế sofa." },
+                    { english: "We are not enjoying the party.", vietnamese: "Chúng tôi không đang tận hưởng bữa tiệc." },
+                    { english: "Am I playing football now?", vietnamese: "Bây giờ tôi có đang chơi bóng đá không?" },
+                    { english: "Is she going to school at the moment?", vietnamese: "Lúc này cô ấy có đang đi học không?" },
+                    { english: "Are we watching TV in the living room?", vietnamese: "Chúng ta có đang xem TV trong phòng khách không?" },
+                    { english: "Is he reading a book now?", vietnamese: "Bây giờ anh ấy có đang đọc sách không?" },
+                    { english: "Are they eating lunch at the table?", vietnamese: "Họ có đang ăn trưa tại bàn không?" },
+                    { english: "Is your brother listening to music?", vietnamese: "Anh trai bạn có đang nghe nhạc không?" },
+                    { english: "Am I studying English right now?", vietnamese: "Ngay bây giờ tôi có đang học tiếng Anh không?" },
+                    { english: "Is she cooking dinner?", vietnamese: "Cô ấy có đang nấu bữa tối không?" },
+                    { english: "Is the cat sleeping on the sofa?", vietnamese: "Con mèo có đang ngủ trên ghế sofa không?" },
+                    { english: "Are we enjoying the party?", vietnamese: "Chúng ta có đang tận hưởng bữa tiệc không?" }
+                ]
+            },
+            {
+                title: '9. Thì Quá Khứ Tiếp Diễn', pairs: [
+                    { english: "I was playing football yesterday at 5 p.m.", vietnamese: "Tôi đang chơi bóng đá vào lúc 5 giờ chiều hôm qua." },
+                    { english: "She was going to school when it started raining.", vietnamese: "Cô ấy đang đi học thì trời bắt đầu mưa." },
+                    { english: "We were watching TV last night.", vietnamese: "Tối qua chúng tôi đang xem TV." },
+                    { english: "He was reading a book in the morning.", vietnamese: "Sáng nay anh ấy đang đọc sách." },
+                    { english: "They were eating lunch at noon.", vietnamese: "Họ đang ăn trưa vào buổi trưa." },
+                    { english: "My brother was listening to music yesterday.", vietnamese: "Hôm qua anh trai tôi đang nghe nhạc." },
+                    { english: "I was studying English all afternoon.", vietnamese: "Tôi đã học tiếng Anh cả buổi chiều." },
+                    { english: "She was cooking dinner when I arrived.", vietnamese: "Cô ấy đang nấu bữa tối khi tôi đến." },
+                    { english: "The cat was sleeping on the sofa.", vietnamese: "Con mèo đang ngủ trên ghế sofa." },
+                    { english: "We were enjoying the party last night.", vietnamese: "Tối qua chúng tôi đang tận hưởng bữa tiệc." },
+                    { english: "I was not playing football yesterday.", vietnamese: "Hôm qua tôi không đang chơi bóng đá." },
+                    { english: "She was not going to school when it rained.", vietnamese: "Cô ấy không đang đi học khi trời mưa." },
+                    { english: "We were not watching TV last night.", vietnamese: "Tối qua chúng tôi không đang xem TV." },
+                    { english: "He was not reading a book in the morning.", vietnamese: "Sáng nay anh ấy không đang đọc sách." },
+                    { english: "They were not eating lunch at noon.", vietnamese: "Họ không đang ăn trưa vào buổi trưa." },
+                    { english: "My brother was not listening to music yesterday.", vietnamese: "Hôm qua anh trai tôi không đang nghe nhạc." },
+                    { english: "I was not studying English all afternoon.", vietnamese: "Tôi đã không học tiếng Anh cả buổi chiều." },
+                    { english: "She was not cooking dinner when I arrived.", vietnamese: "Cô ấy không đang nấu bữa tối khi tôi đến." },
+                    { english: "The dog was not sleeping on the sofa.", vietnamese: "Con chó không đang ngủ trên ghế sofa." },
+                    { english: "We were not enjoying the party last night.", vietnamese: "Tối qua chúng tôi không đang tận hưởng bữa tiệc." },
+                    { english: "Was I playing football yesterday at 5 p.m.?", vietnamese: "Tôi có đang chơi bóng đá lúc 5 giờ chiều hôm qua không?" },
+                    { english: "Was she going to school when it started raining?", vietnamese: "Cô ấy có đang đi học khi trời bắt đầu mưa không?" },
+                    { english: "Were we watching TV last night?", vietnamese: "Tối qua chúng ta có đang xem TV không?" },
+                    { english: "Was he reading a book in the morning?", vietnamese: "Sáng nay anh ấy có đang đọc sách không?" },
+                    { english: "Were they eating lunch at noon?", vietnamese: "Họ có đang ăn trưa vào buổi trưa không?" },
+                    { english: "Was your brother listening to music yesterday?", vietnamese: "Hôm qua anh trai bạn có đang nghe nhạc không?" },
+                    { english: "Was I studying English all afternoon?", vietnamese: "Tôi có học tiếng Anh cả buổi chiều không?" },
+                    { english: "Was she cooking dinner when I arrived?", vietnamese: "Cô ấy có đang nấu bữa tối khi tôi đến không?" },
+                    { english: "Was the cat sleeping on the sofa?", vietnamese: "Con mèo có đang ngủ trên ghế sofa không?" },
+                    { english: "Were we enjoying the party last night?", vietnamese: "Tối qua chúng ta có đang tận hưởng bữa tiệc không?" }
+                ]
+            },
+            {
+                title: '10. Thì Hiện Tại Hoàn Thành', pairs: [
+                    { english: "I have finished my homework.", vietnamese: "Tôi đã làm xong bài tập về nhà." },
+                    { english: "She has gone to school.", vietnamese: "Cô ấy đã đi học rồi." },
+                    { english: "We have watched that movie.", vietnamese: "Chúng tôi đã xem bộ phim đó." },
+                    { english: "He has read three books this week.", vietnamese: "Tuần này anh ấy đã đọc ba cuốn sách." },
+                    { english: "They have lived in Hanoi for five years.", vietnamese: "Họ đã sống ở Hà Nội được năm năm." },
+                    { english: "My brother has eaten breakfast.", vietnamese: "Anh trai tôi đã ăn sáng rồi." },
+                    { english: "I have studied English today.", vietnamese: "Hôm nay tôi đã học tiếng Anh." },
+                    { english: "She has cooked dinner already.", vietnamese: "Cô ấy đã nấu bữa tối rồi." },
+                    { english: "The cat has slept on the sofa all morning.", vietnamese: "Con mèo đã ngủ trên ghế sofa cả buổi sáng." },
+                    { english: "We have enjoyed the party.", vietnamese: "Chúng tôi đã tận hưởng bữa tiệc." },
+                    { english: "I have not finished my homework.", vietnamese: "Tôi chưa làm xong bài tập về nhà." },
+                    { english: "She has not gone to school.", vietnamese: "Cô ấy chưa đi học." },
+                    { english: "We have not watched that movie.", vietnamese: "Chúng tôi chưa xem bộ phim đó." },
+                    { english: "He has not read three books this week.", vietnamese: "Tuần này anh ấy chưa đọc ba cuốn sách." },
+                    { english: "They have not lived in Saigon for five years.", vietnamese: "Họ đã không sống ở Sài Gòn được năm năm." },
+                    { english: "My brother has not eaten breakfast.", vietnamese: "Anh trai tôi chưa ăn sáng." },
+                    { english: "I have not studied English today.", vietnamese: "Hôm nay tôi chưa học tiếng Anh." },
+                    { english: "She has not cooked dinner yet.", vietnamese: "Cô ấy vẫn chưa nấu bữa tối." },
+                    { english: "The dog has not slept on the sofa.", vietnamese: "Con chó chưa ngủ trên ghế sofa." },
+                    { english: "We have not enjoyed the party.", vietnamese: "Chúng tôi chưa tận hưởng bữa tiệc." },
+                    { english: "Have I finished my homework?", vietnamese: "Tôi đã làm xong bài tập về nhà chưa?" },
+                    { english: "Has she gone to school?", vietnamese: "Cô ấy đã đi học chưa?" },
+                    { english: "Have we watched that movie?", vietnamese: "Chúng ta đã xem bộ phim đó chưa?" },
+                    { english: "Has he read three books this week?", vietnamese: "Tuần này anh ấy đã đọc ba cuốn sách chưa?" },
+                    { english: "Have they lived in Hanoi for five years?", vietnamese: "Họ đã sống ở Hà Nội được năm năm chưa?" },
+                    { english: "Has your brother eaten breakfast?", vietnamese: "Anh trai bạn đã ăn sáng chưa?" },
+                    { english: "Have I studied English today?", vietnamese: "Hôm nay tôi đã học tiếng Anh chưa?" },
+                    { english: "Has she cooked dinner already?", vietnamese: "Cô ấy đã nấu bữa tối rồi chứ?" },
+                    { english: "Has the cat slept on the sofa all morning?", vietnamese: "Con mèo có ngủ trên ghế sofa cả buổi sáng không?" },
+                    { english: "Have we enjoyed the party?", vietnamese: "Chúng ta đã tận hưởng bữa tiệc chưa?" }
+                ]
+            },
+            {
+                title: '11. Thì Quá Khứ Hoàn Thành', pairs: [
+                    { english: "I had finished my homework before dinner.", vietnamese: "Tôi đã làm xong bài tập về nhà trước bữa tối." },
+                    { english: "She had gone to school when it started raining.", vietnamese: "Cô ấy đã đi học khi trời bắt đầu mưa." },
+                    { english: "We had watched that movie before the party.", vietnamese: "Chúng tôi đã xem bộ phim đó trước bữa tiệc." },
+                    { english: "He had read three books before last week.", vietnamese: "Anh ấy đã đọc ba cuốn sách trước tuần trước." },
+                    { english: "They had lived in Hanoi before moving to Saigon.", vietnamese: "Họ đã sống ở Hà Nội trước khi chuyển đến Sài Gòn." },
+                    { english: "My brother had eaten breakfast before leaving.", vietnamese: "Anh trai tôi đã ăn sáng trước khi đi." },
+                    { english: "I had studied English before the test.", vietnamese: "Tôi đã học tiếng Anh trước kỳ thi." },
+                    { english: "She had cooked dinner before we arrived.", vietnamese: "Cô ấy đã nấu bữa tối trước khi chúng tôi đến." },
+                    { english: "The cat had slept on the sofa all morning.", vietnamese: "Con mèo đã ngủ trên ghế sofa cả buổi sáng." },
+                    { english: "We had enjoyed the party before it rained.", vietnamese: "Chúng tôi đã tận hưởng bữa tiệc trước khi trời mưa." },
+                    { english: "I had not finished my homework before dinner.", vietnamese: "Tôi đã không làm xong bài tập về nhà trước bữa tối." },
+                    { english: "She had not gone to school when it rained.", vietnamese: "Cô ấy đã không đi học khi trời mưa." },
+                    { english: "We had not watched that movie before the party.", vietnamese: "Chúng tôi đã không xem bộ phim đó trước bữa tiệc." },
+                    { english: "He had not read three books before last week.", vietnamese: "Anh ấy đã không đọc ba cuốn sách trước tuần trước." },
+                    { english: "They had not lived in Saigon before moving to Hanoi.", vietnamese: "Họ đã không sống ở Sài Gòn trước khi chuyển đến Hà Nội." },
+                    { english: "My brother had not eaten breakfast before leaving.", vietnamese: "Anh trai tôi đã không ăn sáng trước khi đi." },
+                    { english: "I had not studied English before the test.", vietnamese: "Tôi đã không học tiếng Anh trước kỳ thi." },
+                    { english: "She had not cooked dinner before we arrived.", vietnamese: "Cô ấy đã không nấu bữa tối trước khi chúng tôi đến." },
+                    { english: "The dog had not slept on the sofa all morning.", vietnamese: "Con chó đã không ngủ trên ghế sofa cả buổi sáng." },
+                    { english: "We had not enjoyed the party before it rained.", vietnamese: "Chúng tôi đã không tận hưởng bữa tiệc trước khi trời mưa." },
+                    { english: "Had I finished my homework before dinner?", vietnamese: "Tôi đã làm xong bài tập về nhà trước bữa tối phải không?" },
+                    { english: "Had she gone to school when it started raining?", vietnamese: "Cô ấy đã đi học khi trời bắt đầu mưa phải không?" },
+                    { english: "Had we watched that movie before the party?", vietnamese: "Chúng ta đã xem bộ phim đó trước bữa tiệc phải không?" },
+                    { english: "Had he read three books before last week?", vietnamese: "Anh ấy đã đọc ba cuốn sách trước tuần trước phải không?" },
+                    { english: "Had they lived in Hanoi before moving to Saigon?", vietnamese: "Họ đã sống ở Hà Nội trước khi chuyển đến Sài Gòn phải không?" },
+                    { english: "Had your brother eaten breakfast before leaving?", vietnamese: "Anh trai bạn đã ăn sáng trước khi đi phải không?" },
+                    { english: "Had I studied English before the test?", vietnamese: "Tôi đã học tiếng Anh trước kỳ thi phải không?" },
+                    { english: "Had she cooked dinner before we arrived?", vietnamese: "Cô ấy đã nấu bữa tối trước khi chúng tôi đến phải không?" },
+                    { english: "Had the cat slept on the sofa all morning?", vietnamese: "Con mèo đã ngủ trên ghế sofa cả buổi sáng phải không?" },
+                    { english: "Had we enjoyed the party before it rained?", vietnamese: "Chúng ta đã tận hưởng bữa tiệc trước khi trời mưa phải không?" }
+                ]
+            },
+            {
+                title: '12. Tương lai trong quá khứ', pairs: [
+                    { english: "I knew I would pass the exam.", vietnamese: "Tôi biết tôi sẽ vượt qua kỳ thi." },
+                    { english: "She said she would go to school tomorrow.", vietnamese: "Cô ấy nói cô ấy sẽ đi học vào ngày mai." },
+                    { english: "We thought we would enjoy the party.", vietnamese: "Chúng tôi nghĩ chúng tôi sẽ tận hưởng bữa tiệc." },
+                    { english: "He believed he would win the game.", vietnamese: "Anh ấy tin rằng anh ấy sẽ thắng trò chơi." },
+                    { english: "They hoped they would travel next year.", vietnamese: "Họ hy vọng họ sẽ đi du lịch vào năm tới." },
+                    { english: "My brother promised he would help me.", vietnamese: "Anh trai tôi hứa anh ấy sẽ giúp tôi." },
+                    { english: "I expected I would finish my homework on time.", vietnamese: "Tôi mong đợi tôi sẽ hoàn thành bài tập về nhà đúng giờ." },
+                    { english: "She believed she would cook dinner.", vietnamese: "Cô ấy tin rằng cô ấy sẽ nấu bữa tối." },
+                    { english: "The cat knew it would sleep on the sofa.", vietnamese: "Con mèo biết nó sẽ ngủ trên ghế sofa." },
+                    { english: "We hoped we would see them soon.", vietnamese: "Chúng tôi hy vọng chúng tôi sẽ sớm gặp họ." },
+                    { english: "I knew I wouldn't fail the exam.", vietnamese: "Tôi biết tôi sẽ không trượt kỳ thi." },
+                    { english: "She said she wouldn't go to school tomorrow.", vietnamese: "Cô ấy nói cô ấy sẽ không đi học vào ngày mai." },
+                    { english: "We thought we wouldn't enjoy the party.", vietnamese: "Chúng tôi nghĩ chúng tôi sẽ không tận hưởng bữa tiệc." },
+                    { english: "He believed he wouldn't lose the game.", vietnamese: "Anh ấy tin rằng anh ấy sẽ không thua trò chơi." },
+                    { english: "They hoped they wouldn't travel next year.", vietnamese: "Họ hy vọng họ sẽ không đi du lịch vào năm tới." },
+                    { english: "My brother promised he wouldn't make a mistake.", vietnamese: "Anh trai tôi hứa anh ấy sẽ không phạm sai lầm." },
+                    { english: "I expected I wouldn't be late.", vietnamese: "Tôi mong đợi tôi sẽ không đến muộn." },
+                    { english: "She believed she wouldn't forget to cook dinner.", vietnamese: "Cô ấy tin rằng cô ấy sẽ không quên nấu bữa tối." },
+                    { english: "The cat knew it wouldn't sleep outside.", vietnamese: "Con mèo biết nó sẽ không ngủ bên ngoài." },
+                    { english: "We hoped we would not miss the bus.", vietnamese: "Chúng tôi hy vọng chúng tôi sẽ không lỡ xe buýt." },
+                    { english: "Did you know you would pass the exam?", vietnamese: "Bạn có biết bạn sẽ vượt qua kỳ thi không?" },
+                    { english: "Did she say she would go to school tomorrow?", vietnamese: "Cô ấy có nói cô ấy sẽ đi học vào ngày mai không?" },
+                    { english: "Did we think we would enjoy the party?", vietnamese: "Chúng ta có nghĩ chúng ta sẽ tận hưởng bữa tiệc không?" },
+                    { english: "Did he believe he would win the game?", vietnamese: "Anh ấy có tin rằng anh ấy sẽ thắng trò chơi không?" },
+                    { english: "Did they hope they would travel next year?", vietnamese: "Họ có hy vọng họ sẽ đi du lịch vào năm tới không?" },
+                    { english: "Did your brother promise he would help you?", vietnamese: "Anh trai bạn có hứa anh ấy sẽ giúp bạn không?" },
+                    { english: "Did I expect I would finish my homework on time?", vietnamese: "Tôi có mong đợi tôi sẽ hoàn thành bài tập về nhà đúng giờ không?" },
+                    { english: "Did she believe she would cook dinner?", vietnamese: "Cô ấy có tin rằng cô ấy sẽ nấu bữa tối không?" },
+                    { english: "Did the cat know it would sleep on the sofa?", vietnamese: "Con mèo có biết nó sẽ ngủ trên ghế sofa không?" },
+                    { english: "Did we hope we would see them soon?", vietnamese: "Chúng ta có hy vọng chúng ta sẽ sớm gặp họ không?" }
+                ]
+            },
+            {
+                title: '13. Thì Tương Lai Hoàn Thành', pairs: [
+                    { english: "I will have finished my homework by 7 p.m.", vietnamese: "Tôi sẽ hoàn thành bài tập về nhà trước 7 giờ tối." },
+                    { english: "She will have gone to school by 8 a.m.", vietnamese: "Cô ấy sẽ đi học trước 8 giờ sáng." },
+                    { english: "We will have watched the movie by tonight.", vietnamese: "Chúng tôi sẽ xem xong bộ phim trước tối nay." },
+                    { english: "He will have read three books by next week.", vietnamese: "Anh ấy sẽ đọc xong ba cuốn sách trước tuần tới." },
+                    { english: "They will have lived in Hanoi for ten years by 2026.", vietnamese: "Họ sẽ sống ở Hà Nội được mười năm vào năm 2026." },
+                    { english: "My brother will have eaten breakfast by 8 a.m.", vietnamese: "Anh trai tôi sẽ ăn sáng xong trước 8 giờ sáng." },
+                    { english: "I will have studied English by the time you arrive.", vietnamese: "Tôi sẽ học xong tiếng Anh trước khi bạn đến." },
+                    { english: "She will have cooked dinner by 6 p.m.", vietnamese: "Cô ấy sẽ nấu xong bữa tối trước 6 giờ chiều." },
+                    { english: "The cat will have slept all morning by noon.", vietnamese: "Con mèo sẽ ngủ cả buổi sáng trước buổi trưa." },
+                    { english: "We will have enjoyed the party before it ends.", vietnamese: "Chúng tôi sẽ tận hưởng xong bữa tiệc trước khi nó kết thúc." },
+                    { english: "I won't have finished my homework by 7 p.m.", vietnamese: "Tôi sẽ không hoàn thành bài tập về nhà trước 7 giờ tối." },
+                    { english: "She won't have gone to school by 8 a.m.", vietnamese: "Cô ấy sẽ không đi học trước 8 giờ sáng." },
+                    { english: "We won't have watched the movie by tonight.", vietnamese: "Chúng tôi sẽ không xem xong bộ phim trước tối nay." },
+                    { english: "He won't have read three books by next week.", vietnamese: "Anh ấy sẽ không đọc xong ba cuốn sách trước tuần tới." },
+                    { english: "They won't have lived in Hanoi for ten years by 2026.", vietnamese: "Họ sẽ không sống ở Hà Nội được mười năm vào năm 2026." },
+                    { english: "My brother won't have eaten breakfast by 8 a.m.", vietnamese: "Anh trai tôi sẽ không ăn sáng xong trước 8 giờ sáng." },
+                    { english: "I won't have studied English by the time you arrive.", vietnamese: "Tôi sẽ không học xong tiếng Anh trước khi bạn đến." },
+                    { english: "She won't have cooked dinner by 6 p.m.", vietnamese: "Cô ấy sẽ không nấu xong bữa tối trước 6 giờ chiều." },
+                    { english: "The dog won't have slept all morning by noon.", vietnamese: "Con chó sẽ không ngủ cả buổi sáng trước buổi trưa." },
+                    { english: "We won't have enjoyed the party before it ends.", vietnamese: "Chúng tôi sẽ không tận hưởng xong bữa tiệc trước khi nó kết thúc." },
+                    { english: "Will I have finished my homework by 7 p.m.?", vietnamese: "Tôi sẽ hoàn thành bài tập về nhà trước 7 giờ tối chứ?" },
+                    { english: "Will she have gone to school by 8 a.m.?", vietnamese: "Cô ấy sẽ đi học trước 8 giờ sáng chứ?" },
+                    { english: "Will we have watched the movie by tonight?", vietnamese: "Chúng ta sẽ xem xong bộ phim trước tối nay chứ?" },
+                    { english: "Will he have read three books by next week?", vietnamese: "Anh ấy sẽ đọc xong ba cuốn sách trước tuần tới chứ?" },
+                    { english: "Will they have lived in Hanoi for ten years by 2026?", vietnamese: "Họ sẽ sống ở Hà Nội được mười năm vào năm 2026 chứ?" },
+                    { english: "Will your brother have eaten breakfast by 8 a.m.?", vietnamese: "Anh trai bạn sẽ ăn sáng xong trước 8 giờ sáng chứ?" },
+                    { english: "Will I have studied English by the time you arrive?", vietnamese: "Tôi sẽ học xong tiếng Anh trước khi bạn đến chứ?" },
+                    { english: "Will she have cooked dinner by 6 p.m.?", vietnamese: "Cô ấy sẽ nấu xong bữa tối trước 6 giờ chiều chứ?" },
+                    { english: "Will the cat have slept all morning by noon?", vietnamese: "Con mèo sẽ ngủ cả buổi sáng trước buổi trưa chứ?" },
+                    { english: "Will we have enjoyed the party before it ends?", vietnamese: "Chúng ta sẽ tận hưởng xong bữa tiệc trước khi nó kết thúc chứ?" }
+                ]
+            },
+            {
+                title: '14. Câu Bị Động', pairs: [
+                    { english: "The book is read by Tom.", vietnamese: "Cuốn sách được đọc bởi Tom." },
+                    { english: "The homework is done by the students.", vietnamese: "Bài tập về nhà được làm bởi các học sinh." },
+                    { english: "The cake was baked by my mother.", vietnamese: "Cái bánh được nướng bởi mẹ tôi." },
+                    { english: "The windows were cleaned yesterday.", vietnamese: "Các cửa sổ đã được lau chùi ngày hôm qua." },
+                    { english: "The letter will be sent tomorrow.", vietnamese: "Bức thư sẽ được gửi vào ngày mai." },
+                    { english: "The movie will be watched by us tonight.", vietnamese: "Bộ phim sẽ được chúng tôi xem tối nay." },
+                    { english: "The room is being cleaned now.", vietnamese: "Căn phòng đang được dọn dẹp." },
+                    { english: "The car is being repaired at the garage.", vietnamese: "Chiếc xe đang được sửa chữa tại ga-ra." },
+                    { english: "The project was being prepared by the team.", vietnamese: "Dự án đang được chuẩn bị bởi đội." },
+                    { english: "The house was being painted when I arrived.", vietnamese: "Ngôi nhà đang được sơn khi tôi đến." },
+                    { english: "The report has been finished by Sarah.", vietnamese: "Báo cáo đã được hoàn thành bởi Sarah." },
+                    { english: "The homework has been done by the students.", vietnamese: "Bài tập về nhà đã được làm bởi các học sinh." },
+                    { english: "The letter had been sent before he called.", vietnamese: "Bức thư đã được gửi trước khi anh ấy gọi." },
+                    { english: "The cake had been baked before the guests arrived.", vietnamese: "Cái bánh đã được nướng trước khi khách đến." },
+                    { english: "The assignment will have been completed by tomorrow.", vietnamese: "Bài tập sẽ được hoàn thành trước ngày mai." },
+                    { english: "The books will have been returned by next week.", vietnamese: "Những cuốn sách sẽ được trả lại trước tuần tới." },
+                    { english: "The song is sung by the choir every Sunday.", vietnamese: "Bài hát được hát bởi dàn hợp xướng vào mỗi Chủ nhật." },
+                    { english: "The floors are washed every morning.", vietnamese: "Sàn nhà được lau mỗi buổi sáng." },
+                    { english: "The story was told by my grandmother.", vietnamese: "Câu chuyện được kể bởi bà tôi." },
+                    { english: "The room was cleaned by the janitor.", vietnamese: "Căn phòng được dọn dẹp bởi người lao công." },
+                    { english: "The book is not read by Tom.", vietnamese: "Cuốn sách không được đọc bởi Tom." },
+                    { english: "The homework is not done by the students.", vietnamese: "Bài tập về nhà không được làm bởi các học sinh." },
+                    { english: "The cake was not baked by my mother.", vietnamese: "Cái bánh không được nướng bởi mẹ tôi." },
+                    { english: "The windows were not cleaned yesterday.", vietnamese: "Các cửa sổ đã không được lau chùi ngày hôm qua." },
+                    { english: "The letter will not be sent tomorrow.", vietnamese: "Bức thư sẽ không được gửi vào ngày mai." },
+                    { english: "The movie will not be watched by us tonight.", vietnamese: "Bộ phim sẽ không được chúng tôi xem tối nay." },
+                    { english: "The room is not being cleaned now.", vietnamese: "Căn phòng không đang được dọn dẹp." },
+                    { english: "The car is not being repaired at the garage.", vietnamese: "Chiếc xe không đang được sửa chữa tại ga-ra." },
+                    { english: "The project was not being prepared by the team.", vietnamese: "Dự án không đang được chuẩn bị bởi đội." },
+                    { english: "The house was not being painted when I arrived.", vietnamese: "Ngôi nhà không đang được sơn khi tôi đến." },
+                    { english: "Is the book read by Tom?", vietnamese: "Cuốn sách có được đọc bởi Tom không?" },
+                    { english: "Is the homework done by the students?", vietnamese: "Bài tập về nhà có được làm bởi các học sinh không?" },
+                    { english: "Was the cake baked by my mother?", vietnamese: "Cái bánh có được nướng bởi mẹ tôi không?" },
+                    { english: "Were the windows cleaned yesterday?", vietnamese: "Các cửa sổ có được lau chùi ngày hôm qua không?" },
+                    { english: "Will the letter be sent tomorrow?", vietnamese: "Bức thư sẽ được gửi vào ngày mai chứ?" },
+                    { english: "Will the movie be watched by us tonight?", vietnamese: "Bộ phim sẽ được chúng tôi xem tối nay chứ?" },
+                    { english: "Is the room being cleaned now?", vietnamese: "Căn phòng có đang được dọn dẹp không?" },
+                    { english: "Is the car being repaired at the garage?", vietnamese: "Chiếc xe có đang được sửa chữa tại ga-ra không?" },
+                    { english: "Was the project being prepared by the team?", vietnamese: "Dự án có đang được chuẩn bị bởi đội không?" },
+                    { english: "Was the house being painted when you arrived?", vietnamese: "Ngôi nhà có đang được sơn khi bạn đến không?" }
+                ]
+            },
+            {
+                title: '15. Have Something Done', pairs: [
+                    { english: "I had my hair cut yesterday.", vietnamese: "Tôi đã cắt tóc hôm qua." },
+                    { english: "She has her room cleaned every week.", vietnamese: "Cô ấy cho dọn phòng mỗi tuần." },
+                    { english: "We had our car repaired last month.", vietnamese: "Chúng tôi đã sửa xe tháng trước." },
+                    { english: "He will have his shoes polished tomorrow.", vietnamese: "Anh ấy sẽ cho đánh giày vào ngày mai." },
+                    { english: "They had their house painted last year.", vietnamese: "Họ đã sơn nhà năm ngoái." },
+                    { english: "I didn't have my hair cut yesterday.", vietnamese: "Tôi đã không cắt tóc hôm qua." },
+                    { english: "She doesn't have her room cleaned every week.", vietnamese: "Cô ấy không cho dọn phòng mỗi tuần." },
+                    { english: "We didn't have our car repaired last month.", vietnamese: "Chúng tôi đã không sửa xe tháng trước." },
+                    { english: "He will not have his shoes polished tomorrow.", vietnamese: "Anh ấy sẽ không cho đánh giày vào ngày mai." },
+                    { english: "They didn't have their house painted last year.", vietnamese: "Họ đã không sơn nhà năm ngoái." },
+                    { english: "Did you have your hair cut yesterday?", vietnamese: "Bạn có cắt tóc hôm qua không?" },
+                    { english: "Does she have her room cleaned every week?", vietnamese: "Cô ấy có cho dọn phòng mỗi tuần không?" },
+                    { english: "Did we have our car repaired last month?", vietnamese: "Chúng tôi có sửa xe tháng trước không?" },
+                    { english: "Will he have his shoes polished tomorrow?", vietnamese: "Anh ấy sẽ cho đánh giày vào ngày mai chứ?" },
+                    { english: "Did they have their house painted last year?", vietnamese: "Họ có sơn nhà năm ngoái không?" }
+                ]
+            },
+            {
+                title: '16. Used to + V', pairs: [
+                    { english: "I used to play football every day.", vietnamese: "Tôi từng chơi bóng mỗi ngày." },
+                    { english: "She used to live in Hanoi.", vietnamese: "Cô ấy từng sống ở Hà Nội." },
+                    { english: "We used to go to the park on Sundays.", vietnamese: "Chúng tôi từng đi công viên vào Chủ nhật." },
+                    { english: "He used to eat breakfast at 7 a.m.", vietnamese: "Anh ấy từng ăn sáng lúc 7 giờ." },
+                    { english: "They used to watch TV every evening.", vietnamese: "Họ từng xem TV mỗi tối." },
+                    { english: "I didn't use to play football every day.", vietnamese: "Tôi không từng chơi bóng mỗi ngày." },
+                    { english: "She didn't use to live in Hanoi.", vietnamese: "Cô ấy không từng sống ở Hà Nội." },
+                    { english: "We didn't use to go to the park on Sundays.", vietnamese: "Chúng tôi không từng đi công viên vào Chủ nhật." },
+                    { english: "He didn't use to eat breakfast at 7 a.m.", vietnamese: "Anh ấy không từng ăn sáng lúc 7 giờ." },
+                    { english: "They didn't use to watch TV every evening.", vietnamese: "Họ không từng xem TV mỗi tối." },
+                    { english: "Did you use to play football every day?", vietnamese: "Bạn có từng chơi bóng mỗi ngày không?" },
+                    { english: "Did she use to live in Hanoi?", vietnamese: "Cô ấy có từng sống ở Hà Nội không?" },
+                    { english: "Did we use to go to the park on Sundays?", vietnamese: "Chúng tôi có từng đi công viên vào Chủ nhật không?" },
+                    { english: "Did he use to eat breakfast at 7 a.m.?", vietnamese: "Anh ấy có từng ăn sáng lúc 7 giờ không?" },
+                    { english: "Did they use to watch TV every evening?", vietnamese: "Họ có từng xem TV mỗi tối không?" }
+                ]
+            },
+            {
+                title: '17. Be used to + V-ing/N', pairs: [
+                    { english: "I am used to waking up early.", vietnamese: "Tôi đã quen dậy sớm." },
+                    { english: "She is used to spicy food.", vietnamese: "Cô ấy quen ăn đồ cay." },
+                    { english: "We are used to speaking English in class.", vietnamese: "Chúng tôi quen nói tiếng Anh trong lớp." },
+                    { english: "He is used to working hard.", vietnamese: "Anh ấy quen làm việc chăm chỉ." },
+                    { english: "They are used to living in a big city.", vietnamese: "Họ quen sống ở thành phố lớn." },
+                    { english: "I am not used to waking up early.", vietnamese: "Tôi không quen dậy sớm." },
+                    { english: "She is not used to spicy food.", vietnamese: "Cô ấy không quen ăn đồ cay." },
+                    { english: "We are not used to speaking English in class.", vietnamese: "Chúng tôi không quen nói tiếng Anh trong lớp." },
+                    { english: "He is not used to working hard.", vietnamese: "Anh ấy không quen làm việc chăm chỉ." },
+                    { english: "They are not used to living in a big city.", vietnamese: "Họ không quen sống ở thành phố lớn." },
+                    { english: "Are you used to waking up early?", vietnamese: "Bạn có quen dậy sớm không?" },
+                    { english: "Is she used to spicy food?", vietnamese: "Cô ấy có quen ăn đồ cay không?" },
+                    { english: "Are we used to speaking English in class?", vietnamese: "Chúng ta có quen nói tiếng Anh trong lớp không?" },
+                    { english: "Is he used to working hard?", vietnamese: "Anh ấy có quen làm việc chăm chỉ không?" },
+                    { english: "Are they used to living in a big city?", vietnamese: "Họ có quen sống ở thành phố lớn không?" }
+                ]
+            },
+            {
+                title: '18. Get used to + V-ing/N', pairs: [
+                    { english: "I am getting used to waking up early.", vietnamese: "Tôi đang dần quen dậy sớm." },
+                    { english: "She is getting used to spicy food.", vietnamese: "Cô ấy đang quen ăn đồ cay." },
+                    { english: "We are getting used to speaking English in class.", vietnamese: "Chúng tôi đang quen nói tiếng Anh trong lớp." },
+                    { english: "He is getting used to working hard.", vietnamese: "Anh ấy đang quen làm việc chăm chỉ." },
+                    { english: "They are getting used to living in a big city.", vietnamese: "Họ đang quen sống ở thành phố lớn." },
+                    { english: "I am not getting used to waking up early.", vietnamese: "Tôi không đang dần quen dậy sớm." },
+                    { english: "She is not getting used to spicy food.", vietnamese: "Cô ấy không đang quen ăn đồ cay." },
+                    { english: "We are not getting used to speaking English in class.", vietnamese: "Chúng tôi không đang quen nói tiếng Anh trong lớp." },
+                    { english: "He is not getting used to working hard.", vietnamese: "Anh ấy không đang quen làm việc chăm chỉ." },
+                    { english: "They are not getting used to living in a big city.", vietnamese: "Họ không đang quen sống ở thành phố lớn." },
+                    { english: "Are you getting used to waking up early?", vietnamese: "Bạn có đang dần quen dậy sớm không?" },
+                    { english: "Is she getting used to spicy food?", vietnamese: "Cô ấy có đang quen ăn đồ cay không?" },
+                    { english: "Are we getting used to speaking English in class?", vietnamese: "Chúng ta có đang quen nói tiếng Anh trong lớp không?" },
+                    { english: "Is he getting used to working hard?", vietnamese: "Anh ấy có đang quen làm việc chăm chỉ không?" },
+                    { english: "Are they getting used to living in a big city?", vietnamese: "Họ có đang quen sống ở thành phố lớn không?" }
+                ]
+            },
+            {
+                title: '19. Động từ khuyết thiếu', pairs: [
+                    { english: "I can swim.", vietnamese: "Tôi có thể bơi." },
+                    { english: "She can speak English.", vietnamese: "Cô ấy có thể nói tiếng Anh." },
+                    { english: "We can solve this problem.", vietnamese: "Chúng tôi có thể giải bài toán này." },
+                    { english: "He can play the guitar.", vietnamese: "Anh ấy có thể chơi đàn guitar." },
+                    { english: "They can come to the party.", vietnamese: "Họ có thể đến bữa tiệc." },
+                    { english: "I can't swim.", vietnamese: "Tôi không thể bơi." },
+                    { english: "She can't speak French.", vietnamese: "Cô ấy không thể nói tiếng Pháp." },
+                    { english: "We can't solve this problem.", vietnamese: "Chúng tôi không thể giải bài toán này." },
+                    { english: "He can't play the piano.", vietnamese: "Anh ấy không thể chơi piano." },
+                    { english: "They can't come to the party.", vietnamese: "Họ không thể đến bữa tiệc." },
+                    { english: "Can you swim?", vietnamese: "Bạn có thể bơi không?" },
+                    { english: "Can she speak English?", vietnamese: "Cô ấy có thể nói tiếng Anh không?" },
+                    { english: "Can we solve this problem?", vietnamese: "Chúng ta có thể giải bài toán này không?" },
+                    { english: "Can he play the guitar?", vietnamese: "Anh ấy có thể chơi đàn guitar không?" },
+                    { english: "Can they come to the party?", vietnamese: "Họ có thể đến bữa tiệc không?" },
+                    { english: "I could swim when I was five.", vietnamese: "Tôi có thể bơi khi tôi năm tuổi." },
+                    { english: "She could speak English last year.", vietnamese: "Cô ấy có thể nói tiếng Anh năm ngoái." },
+                    { english: "We could solve that problem yesterday.", vietnamese: "Chúng tôi có thể giải bài toán đó hôm qua." },
+                    { english: "He could play the guitar when he was young.", vietnamese: "Anh ấy có thể chơi guitar khi còn trẻ." },
+                    { english: "They could come to the party if they were free.", vietnamese: "Họ có thể đến bữa tiệc nếu họ rảnh." },
+                    { english: "I couldn't swim when I was three.", vietnamese: "Tôi không thể bơi khi tôi ba tuổi." },
+                    { english: "She couldn't speak French last year.", vietnamese: "Cô ấy không thể nói tiếng Pháp năm ngoái." },
+                    { english: "We couldn't solve the problem yesterday.", vietnamese: "Chúng tôi không thể giải quyết vấn đề ngày hôm qua." },
+                    { english: "He couldn't play the piano.", vietnamese: "Anh ấy không thể chơi piano." },
+                    { english: "They couldn't come to the party.", vietnamese: "Họ không thể đến bữa tiệc." },
+                    { english: "Could you swim when you were five?", vietnamese: "Bạn có thể bơi khi bạn năm tuổi không?" },
+                    { english: "Could she speak English last year?", vietnamese: "Cô ấy có thể nói tiếng Anh năm ngoái không?" },
+                    { english: "Could we solve that problem yesterday?", vietnamese: "Chúng ta có thể giải bài toán đó hôm qua không?" },
+                    { english: "Could he play the guitar when he was young?", vietnamese: "Anh ấy có thể chơi guitar khi còn trẻ không?" },
+                    { english: "Could they come to the party if they were free?", vietnamese: "Họ có thể đến bữa tiệc nếu họ rảnh không?" },
+                    { english: "I may go to the park tomorrow.", vietnamese: "Tôi có thể đi công viên vào ngày mai." },
+                    { english: "She may be at home now.", vietnamese: "Bây giờ cô ấy có thể ở nhà." },
+                    { english: "We may watch a movie tonight.", vietnamese: "Tối nay chúng ta có thể xem phim." },
+                    { english: "He may come to the party.", vietnamese: "Anh ấy có thể đến bữa tiệc." },
+                    { english: "They may help us.", vietnamese: "Họ có thể giúp chúng tôi." },
+                    { english: "I may not go to the park tomorrow.", vietnamese: "Ngày mai tôi có thể không đi công viên." },
+                    { english: "She may not be at home now.", vietnamese: "Bây giờ cô ấy có thể không ở nhà." },
+                    { english: "We may not watch a movie tonight.", vietnamese: "Tối nay chúng ta có thể không xem phim." },
+                    { english: "He may not come to the party.", vietnamese: "Anh ấy có thể không đến bữa tiệc." },
+                    { english: "They may not help us.", vietnamese: "Họ có thể không giúp chúng tôi." },
+                    { english: "May I go to the park tomorrow?", vietnamese: "Tôi có thể đi công viên vào ngày mai không?" },
+                    { english: "May she be at home now?", vietnamese: "Bây giờ cô ấy có thể ở nhà không?" },
+                    { english: "May we watch a movie tonight?", vietnamese: "Tối nay chúng ta có thể xem phim không?" },
+                    { english: "May he come to the party?", vietnamese: "Anh ấy có thể đến bữa tiệc không?" },
+                    { english: "May they help us?", vietnamese: "Họ có thể giúp chúng tôi không?" },
+                    { english: "I might go to the park tomorrow.", vietnamese: "Tôi có lẽ sẽ đi công viên vào ngày mai." },
+                    { english: "She might be at home now.", vietnamese: "Bây giờ cô ấy có lẽ đang ở nhà." },
+                    { english: "We might watch a movie tonight.", vietnamese: "Tối nay chúng ta có lẽ sẽ xem phim." },
+                    { english: "He might come to the party.", vietnamese: "Anh ấy có lẽ sẽ đến bữa tiệc." },
+                    { english: "They might help us.", vietnamese: "Họ có lẽ sẽ giúp chúng tôi." },
+                    { english: "I must finish my homework today.", vietnamese: "Tôi phải làm xong bài tập hôm nay." },
+                    { english: "She must wear a uniform at school.", vietnamese: "Cô ấy phải mặc đồng phục ở trường." },
+                    { english: "We must be on time.", vietnamese: "Chúng ta phải đúng giờ." },
+                    { english: "He must study hard to pass the exam.", vietnamese: "Anh ấy phải học chăm chỉ để vượt qua kỳ thi." },
+                    { english: "They must follow the rules.", vietnamese: "Họ phải tuân theo các quy tắc." },
+                    { english: "I must not be late.", vietnamese: "Tôi không được đến muộn." },
+                    { english: "She must not forget her book.", vietnamese: "Cô ấy không được quên sách của mình." },
+                    { english: "We must not make noise in the library.", vietnamese: "Chúng ta không được làm ồn trong thư viện." },
+                    { english: "He must not cheat on the test.", vietnamese: "Anh ấy không được gian lận trong bài kiểm tra." },
+                    { english: "They must not break the rules.", vietnamese: "Họ không được phá vỡ các quy tắc." },
+                    { english: "Must I finish my homework today?", vietnamese: "Tôi có phải làm xong bài tập hôm nay không?" },
+                    { english: "Must she wear a uniform at school?", vietnamese: "Cô ấy có phải mặc đồng phục ở trường không?" },
+                    { english: "Must we be on time?", vietnamese: "Chúng ta có phải đúng giờ không?" },
+                    { english: "Must he study hard to pass the exam?", vietnamese: "Anh ấy có phải học chăm chỉ để vượt qua kỳ thi không?" },
+                    { english: "Must they follow the rules?", vietnamese: "Họ có phải tuân theo các quy tắc không?" },
+                    { english: "I should eat more vegetables.", vietnamese: "Tôi nên ăn nhiều rau hơn." },
+                    { english: "She should study for the test.", vietnamese: "Cô ấy nên học cho bài kiểm tra." },
+                    { english: "We should help our parents.", vietnamese: "Chúng ta nên giúp đỡ bố mẹ." },
+                    { english: "He should sleep early.", vietnamese: "Anh ấy nên ngủ sớm." },
+                    { english: "They should listen to the teacher.", vietnamese: "Họ nên lắng nghe giáo viên." },
+                    { english: "I should not eat too much sugar.", vietnamese: "Tôi không nên ăn quá nhiều đường." },
+                    { english: "She should not stay up late.", vietnamese: "Cô ấy không nên thức khuya." },
+                    { english: "We should not be rude.", vietnamese: "Chúng ta không nên thô lỗ." },
+                    { english: "He should not waste his money.", vietnamese: "Anh ấy không nên lãng phí tiền của mình." },
+                    { english: "They should not make noise.", vietnamese: "Họ không nên làm ồn." },
+                    { english: "Should I eat more vegetables?", vietnamese: "Tôi có nên ăn nhiều rau hơn không?" },
+                    { english: "Should she study for the test?", vietnamese: "Cô ấy có nên học cho bài kiểm tra không?" },
+                    { english: "Should we help our parents?", vietnamese: "Chúng ta có nên giúp đỡ bố mẹ không?" },
+                    { english: "Should he sleep early?", vietnamese: "Anh ấy có nên ngủ sớm không?" },
+                    { english: "Should they listen to the teacher?", vietnamese: "Họ có nên lắng nghe giáo viên không?" },
+                    { english: "I have to finish my homework.", vietnamese: "Tôi phải làm xong bài tập về nhà." },
+                    { english: "She has to go to school early.", vietnamese: "Cô ấy phải đi học sớm." },
+                    { english: "We have to wear a uniform.", vietnamese: "Chúng tôi phải mặc đồng phục." },
+                    { english: "He has to study for the exam.", vietnamese: "Anh ấy phải học cho kỳ thi." },
+                    { english: "They have to follow the rules.", vietnamese: "Họ phải tuân theo các quy tắc." },
+                    { english: "I don't have to wake up early tomorrow.", vietnamese: "Tôi không phải dậy sớm vào ngày mai." },
+                    { english: "She doesn't have to go to school today.", vietnamese: "Cô ấy không phải đi học hôm nay." },
+                    { english: "We don't have to clean the classroom.", vietnamese: "Chúng tôi không phải dọn dẹp lớp học." },
+                    { english: "He doesn't have to do the exercise now.", vietnamese: "Anh ấy không phải làm bài tập bây giờ." },
+                    { english: "They don't have to stay late at school.", vietnamese: "Họ không phải ở lại trường muộn." },
+                    { english: "Do I have to finish my homework?", vietnamese: "Tôi có phải làm xong bài tập về nhà không?" },
+                    { english: "Does she have to go to school early?", vietnamese: "Cô ấy có phải đi học sớm không?" },
+                    { english: "Do we have to wear a uniform?", vietnamese: "Chúng ta có phải mặc đồng phục không?" },
+                    { english: "Does he have to study for the exam?", vietnamese: "Anh ấy có phải học cho kỳ thi không?" },
+                    { english: "Do they have to follow the rules?", vietnamese: "Họ có phải tuân theo các quy tắc không?" },
+                    { english: "I ought to help my parents.", vietnamese: "Tôi nên giúp đỡ bố mẹ." },
+                    { english: "She ought to study harder.", vietnamese: "Cô ấy nên học chăm chỉ hơn." },
+                    { english: "We ought to be polite.", vietnamese: "Chúng ta nên lịch sự." },
+                    { english: "He ought to finish his homework.", vietnamese: "Anh ấy nên hoàn thành bài tập về nhà." },
+                    { english: "They ought to respect their teacher.", vietnamese: "Họ nên tôn trọng giáo viên của họ." },
+                    { english: "I ought not to be rude.", vietnamese: "Tôi không nên thô lỗ." },
+                    { english: "She ought not to waste her time.", vietnamese: "Cô ấy không nên lãng phí thời gian của mình." },
+                    { english: "We ought not to make noise.", vietnamese: "Chúng ta không nên làm ồn." },
+                    { english: "He ought not to cheat in the test.", vietnamese: "Anh ấy không nên gian lận trong bài kiểm tra." },
+                    { english: "They ought not to ignore the rules.", vietnamese: "Họ không nên phớt lờ các quy tắc." },
+                    { english: "Ought I to help my parents?", vietnamese: "Tôi có nên giúp đỡ bố mẹ không?" },
+                    { english: "Ought she to study harder?", vietnamese: "Cô ấy có nên học chăm chỉ hơn không?" },
+                    { english: "Ought we to be polite?", vietnamese: "Chúng ta có nên lịch sự không?" },
+                    { english: "Ought he to finish his homework?", vietnamese: "Anh ấy có nên hoàn thành bài tập về nhà không?" },
+                    { english: "Ought they to respect their teacher?", vietnamese: "Họ có nên tôn trọng giáo viên của họ không?" },
+                    { english: "I will help you.", vietnamese: "Tôi sẽ giúp bạn." },
+                    { english: "She will come tomorrow.", vietnamese: "Cô ấy sẽ đến vào ngày mai." },
+                    { english: "We will finish the project.", vietnamese: "Chúng tôi sẽ hoàn thành dự án." },
+                    { english: "He will play football next week.", vietnamese: "Anh ấy sẽ chơi bóng đá vào tuần tới." },
+                    { english: "They will watch a movie tonight.", vietnamese: "Họ sẽ xem một bộ phim tối nay." },
+                    { english: "I will not be late.", vietnamese: "Tôi sẽ không đến muộn." },
+                    { english: "She will not forget her homework.", vietnamese: "Cô ấy sẽ không quên bài tập về nhà." },
+                    { english: "We will not miss the bus.", vietnamese: "Chúng tôi sẽ không lỡ xe buýt." },
+                    { english: "He will not fail the exam.", vietnamese: "Anh ấy sẽ không trượt kỳ thi." },
+                    { english: "They will not stay at home.", vietnamese: "Họ sẽ không ở nhà." },
+                    { english: "Will I help you?", vietnamese: "Tôi sẽ giúp bạn chứ?" },
+                    { english: "Will she come tomorrow?", vietnamese: "Cô ấy sẽ đến vào ngày mai chứ?" },
+                    { english: "Will we finish the project?", vietnamese: "Chúng ta sẽ hoàn thành dự án chứ?" },
+                    { english: "Will he play football next week?", vietnamese: "Anh ấy sẽ chơi bóng đá vào tuần tới chứ?" },
+                    { english: "Will they watch a movie tonight?", vietnamese: "Họ sẽ xem một bộ phim tối nay chứ?" },
+                    { english: "I would help you if I were free.", vietnamese: "Tôi sẽ giúp bạn nếu tôi rảnh." },
+                    { english: "She would go if she had time.", vietnamese: "Cô ấy sẽ đi nếu cô ấy có thời gian." },
+                    { english: "We would like some tea.", vietnamese: "Chúng tôi muốn một ít trà." },
+                    { english: "He would play football if it didn't rain.", vietnamese: "Anh ấy sẽ chơi bóng đá nếu trời không mưa." },
+                    { english: "They would join us tomorrow.", vietnamese: "Họ sẽ tham gia cùng chúng tôi vào ngày mai." },
+                    { english: "I would not go there alone.", vietnamese: "Tôi sẽ không đi đến đó một mình." },
+                    { english: "She would not eat that.", vietnamese: "Cô ấy sẽ không ăn cái đó." },
+                    { english: "We would not leave early.", vietnamese: "Chúng tôi sẽ không rời đi sớm." },
+                    { english: "He would not cheat.", vietnamese: "Anh ấy sẽ không gian lận." },
+                    { english: "They would not refuse help.", vietnamese: "Họ sẽ không từ chối sự giúp đỡ." },
+                    { english: "Would you help me if I asked?", vietnamese: "Bạn sẽ giúp tôi nếu tôi hỏi chứ?" },
+                    { english: "Would she go if she had time?", vietnamese: "Cô ấy sẽ đi nếu cô ấy có thời gian chứ?" },
+                    { english: "Would we like some tea?", vietnamese: "Chúng ta có muốn một ít trà không?" },
+                    { english: "Would he play football if it didn't rain?", vietnamese: "Anh ấy sẽ chơi bóng đá nếu trời không mưa chứ?" },
+                    { english: "Would they join us tomorrow?", vietnamese: "Họ sẽ tham gia cùng chúng tôi vào ngày mai chứ?" }
+                ]
+            },
+            {
+                title: '20. Dự đoán trong quá khứ', pairs: [
+                    { english: "She may have missed the bus.", vietnamese: "Cô ấy có lẽ đã trễ xe buýt." },
+                    { english: "He might have forgotten his homework.", vietnamese: "Anh ấy có thể đã quên bài tập." },
+                    { english: "They may have gone to the park.", vietnamese: "Họ có lẽ đã đi công viên." },
+                    { english: "I might have left my book at school.", vietnamese: "Tôi có thể đã để quên sách ở trường." },
+                    { english: "We may have seen that movie before.", vietnamese: "Chúng tôi có lẽ đã xem bộ phim đó trước đây." },
+                    { english: "She may not have missed the bus.", vietnamese: "Cô ấy có lẽ không trễ xe buýt." },
+                    { english: "He might not have forgotten his homework.", vietnamese: "Anh ấy có thể không quên bài tập." },
+                    { english: "They may not have gone to the park.", vietnamese: "Họ có lẽ không đi công viên." },
+                    { english: "I might not have left my book at school.", vietnamese: "Tôi có thể không để quên sách ở trường." },
+                    { english: "We may not have seen that movie before.", vietnamese: "Chúng tôi có lẽ chưa xem bộ phim đó trước đây." },
+                    { english: "May she have missed the bus?", vietnamese: "Liệu cô ấy có trễ xe buýt không?" },
+                    { english: "Might he have forgotten his homework?", vietnamese: "Liệu anh ấy có quên bài tập không?" },
+                    { english: "May they have gone to the park?", vietnamese: "Liệu họ có đi công viên không?" },
+                    { english: "Might I have left my book at school?", vietnamese: "Liệu tôi có để quên sách ở trường không?" },
+                    { english: "May we have seen that movie before?", vietnamese: "Liệu chúng tôi có xem bộ phim đó trước đây không?" }
+                ]
+            },
+            {
+                title: '21. Danh động từ & Nguyên mẫu', pairs: [
+                    { english: "I am interested in learning English.", vietnamese: "Tôi thích học tiếng Anh." },
+                    { english: "She is good at swimming.", vietnamese: "Cô ấy giỏi bơi." },
+                    { english: "We are excited about going to the park.", vietnamese: "Chúng tôi háo hức đi công viên." },
+                    { english: "He is worried about failing the exam.", vietnamese: "Anh ấy lo lắng về việc trượt kỳ thi." },
+                    { english: "They are tired of waiting.", vietnamese: "Họ mệt vì phải chờ." },
+                    { english: "I am not interested in playing football.", vietnamese: "Tôi không thích chơi bóng đá." },
+                    { english: "She is not good at cooking.", vietnamese: "Cô ấy không giỏi nấu ăn." },
+                    { english: "We are not excited about cleaning the room.", vietnamese: "Chúng tôi không háo hức dọn phòng." },
+                    { english: "He is not worried about losing the game.", vietnamese: "Anh ấy không lo lắng về việc thua trận." },
+                    { english: "They are not tired of studying.", vietnamese: "Họ không mệt vì học." },
+                    { english: "Are you interested in learning English?", vietnamese: "Bạn có thích học tiếng Anh không?" },
+                    { english: "Is she good at swimming?", vietnamese: "Cô ấy có giỏi bơi không?" },
+                    { english: "Are we excited about going to the park?", vietnamese: "Chúng ta có háo hức đi công viên không?" },
+                    { english: "Is he worried about failing the exam?", vietnamese: "Anh ấy có lo lắng về việc trượt kỳ thi không?" },
+                    { english: "Are they tired of waiting?", vietnamese: "Họ có mệt vì phải chờ không?" },
+                    { english: "I enjoy reading books.", vietnamese: "Tôi thích đọc sách." },
+                    { english: "She avoids eating fast food.", vietnamese: "Cô ấy tránh ăn đồ ăn nhanh." },
+                    { english: "We finished doing our homework.", vietnamese: "Chúng tôi đã hoàn thành bài tập." },
+                    { english: "He practices playing the guitar every day.", vietnamese: "Anh ấy luyện tập chơi đàn guitar mỗi ngày." },
+                    { english: "They suggest going to the cinema.", vietnamese: "Họ gợi ý đi xem phim." },
+                    { english: "I don't enjoy watching horror movies.", vietnamese: "Tôi không thích xem phim kinh dị." },
+                    { english: "She doesn't avoid talking to strangers.", vietnamese: "Cô ấy không tránh nói chuyện với người lạ." },
+                    { english: "We didn't finish cleaning the classroom.", vietnamese: "Chúng tôi đã không dọn dẹp xong lớp học." },
+                    { english: "He doesn't practice swimming often.", vietnamese: "Anh ấy không thường xuyên luyện tập bơi." },
+                    { english: "They don't suggest staying at home.", vietnamese: "Họ không gợi ý ở nhà." },
+                    { english: "Do you enjoy reading books?", vietnamese: "Bạn có thích đọc sách không?" },
+                    { english: "Does she avoid eating fast food?", vietnamese: "Cô ấy có tránh ăn đồ ăn nhanh không?" },
+                    { english: "Did we finish doing our homework?", vietnamese: "Chúng ta đã hoàn thành bài tập chưa?" },
+                    { english: "Does he practice playing the guitar every day?", vietnamese: "Anh ấy có luyện tập chơi guitar mỗi ngày không?" },
+                    { english: "Do they suggest going to the cinema?", vietnamese: "Họ có gợi ý đi xem phim không?" },
+                    { english: "I want to learn English.", vietnamese: "Tôi muốn học tiếng Anh." },
+                    { english: "She hopes to visit Hanoi next year.", vietnamese: "Cô ấy hy vọng đến thăm Hà Nội năm sau." },
+                    { english: "We plan to go to the park tomorrow.", vietnamese: "Chúng tôi dự định đi công viên ngày mai." },
+                    { english: "He decided to study hard for the test.", vietnamese: "Anh ấy quyết định học chăm chỉ cho bài kiểm tra." },
+                    { english: "They need to finish their homework.", vietnamese: "Họ cần hoàn thành bài tập." },
+                    { english: "I don't want to watch a horror movie.", vietnamese: "Tôi không muốn xem phim kinh dị." },
+                    { english: "She doesn't hope to fail the exam.", vietnamese: "Cô ấy không hy vọng trượt kỳ thi." },
+                    { english: "We don't plan to leave early.", vietnamese: "Chúng tôi không dự định về sớm." },
+                    { english: "He didn't decide to skip the class.", vietnamese: "Anh ấy đã không quyết định bỏ học." },
+                    { english: "They don't need to go there today.", vietnamese: "Họ không cần đi hôm nay." },
+                    { english: "Do you want to learn English?", vietnamese: "Bạn có muốn học tiếng Anh không?" },
+                    { english: "Does she hope to visit Hanoi next year?", vietnamese: "Cô ấy có hy vọng đến thăm Hà Nội năm sau không?" },
+                    { english: "Do we plan to go to the park tomorrow?", vietnamese: "Chúng ta có dự định đi công viên ngày mai không?" },
+                    { english: "Did he decide to study hard for the test?", vietnamese: "Anh ấy đã quyết định học chăm chỉ cho bài kiểm tra không?" },
+                    { english: "Do they need to finish their homework?", vietnamese: "Họ có cần hoàn thành bài tập không?" }
+                ]
+            },
+            {
+                title: '22. Mục đích (In order to/that)', pairs: [
+                    { english: "I study hard in order to pass the exam.", vietnamese: "Tôi học chăm chỉ để thi đỗ." },
+                    { english: "She woke up early so as to catch the first bus.", vietnamese: "Cô ấy dậy sớm để kịp chuyến xe buýt đầu tiên." },
+                    { english: "We saved money in order to buy a new computer.", vietnamese: "Chúng tôi tiết kiệm tiền để mua máy tính mới." },
+                    { english: "He speaks slowly so as to be understood by everyone.", vietnamese: "Anh ấy nói chậm để mọi người hiểu." },
+                    { english: "They left the house early in order to avoid the traffic jam.", vietnamese: "Họ rời nhà sớm để tránh kẹt xe." },
+                    { english: "I don't study hard in order to fail the exam.", vietnamese: "Tôi không học chăm chỉ để trượt thi." },
+                    { english: "She didn't wake up early so as not to miss the bus.", vietnamese: "Cô ấy không dậy sớm để không lỡ xe buýt." },
+                    { english: "We don't save money in order to waste it.", vietnamese: "Chúng tôi không tiết kiệm tiền để lãng phí." },
+                    { english: "He doesn't speak fast so as not to confuse anyone.", vietnamese: "Anh ấy không nói nhanh để không làm mọi người bối rối." },
+                    { english: "They didn't leave the house early in order to be late.", vietnamese: "Họ không rời nhà sớm để đến muộn." },
+                    { english: "Do you study hard in order to pass the exam?", vietnamese: "Bạn có học chăm chỉ để thi đỗ không?" },
+                    { english: "Did she wake up early so as to catch the first bus?", vietnamese: "Cô ấy có dậy sớm để kịp chuyến xe buýt đầu tiên không?" },
+                    { english: "Do we save money in order to buy a new computer?", vietnamese: "Chúng ta có tiết kiệm tiền để mua máy tính mới không?" },
+                    { english: "Does he speak slowly so as to be understood by everyone?", vietnamese: "Anh ấy có nói chậm để mọi người hiểu không?" },
+                    { english: "Did they leave the house early in order to avoid the traffic jam?", vietnamese: "Họ có rời nhà sớm để tránh kẹt xe không?" },
+                    { english: "I study hard in order that I can pass the exam.", vietnamese: "Tôi học chăm chỉ để có thể thi đỗ." },
+                    { english: "She woke up early in order that she would catch the first bus.", vietnamese: "Cô ấy dậy sớm để có thể kịp chuyến xe buýt đầu tiên." },
+                    { english: "We saved money in order that we could buy a new computer.", vietnamese: "Chúng tôi tiết kiệm tiền để có thể mua máy tính mới." },
+                    { english: "He speaks slowly in order that everyone understands him.", vietnamese: "Anh ấy nói chậm để mọi người có thể hiểu." },
+                    { english: "They left the house early in order that they would avoid the traffic jam.", vietnamese: "Họ rời nhà sớm để tránh kẹt xe." },
+                    { english: "I don't study hard in order that I fail the exam.", vietnamese: "Tôi không học chăm chỉ để trượt thi." },
+                    { english: "She didn't wake up early in order that she would miss the bus.", vietnamese: "Cô ấy không dậy sớm để lỡ xe buýt." },
+                    { english: "We don't save money in order that we waste it.", vietnamese: "Chúng tôi không tiết kiệm tiền để lãng phí." },
+                    { english: "He doesn't speak fast in order that no one gets confused.", vietnamese: "Anh ấy không nói nhanh để không làm ai bối rối." },
+                    { english: "They didn't leave the house early in order that they arrive late.", vietnamese: "Họ không rời nhà sớm để đến muộn." },
+                    { english: "Do you study hard in order that you can pass the exam?", vietnamese: "Bạn có học chăm chỉ để có thể thi đỗ không?" },
+                    { english: "Did she wake up early in order that she would catch the first bus?", vietnamese: "Cô ấy có dậy sớm để kịp chuyến xe buýt đầu tiên không?" },
+                    { english: "Do we save money in order that we could buy a new computer?", vietnamese: "Chúng ta có tiết kiệm tiền để mua máy tính mới không?" },
+                    { english: "Does he speak slowly in order that everyone understands him?", vietnamese: "Anh ấy có nói chậm để mọi người hiểu không?" },
+                    { english: "Did they leave the house early in order that they would avoid the traffic jam?", vietnamese: "Họ có rời nhà sớm để tránh kẹt xe không?" }
+                ]
+            },
+            {
+                title: '23. Would Rather', pairs: [
+                    { english: "I would rather stay at home tonight.", vietnamese: "Tôi thà ở nhà tối nay." },
+                    { english: "She would rather drink tea than coffee.", vietnamese: "Cô ấy thà uống trà hơn cà phê." },
+                    { english: "We would rather walk than take a taxi.", vietnamese: "Chúng tôi thà đi bộ hơn đi taxi." },
+                    { english: "He would rather read a book than watch TV.", vietnamese: "Anh ấy thà đọc sách hơn xem TV." },
+                    { english: "They would rather go to the park than stay at home.", vietnamese: "Họ thà đi công viên hơn ở nhà." },
+                    { english: "I would rather not stay at home tonight.", vietnamese: "Tôi không muốn ở nhà tối nay." },
+                    { english: "She would rather not drink coffee.", vietnamese: "Cô ấy không muốn uống cà phê." },
+                    { english: "We would rather not take a taxi.", vietnamese: "Chúng tôi không muốn đi taxi." },
+                    { english: "He would rather not watch TV.", vietnamese: "Anh ấy không muốn xem TV." },
+                    { english: "They would rather not stay at home.", vietnamese: "Họ không muốn ở nhà." },
+                    { english: "Would you rather stay at home tonight?", vietnamese: "Bạn có muốn ở nhà tối nay không?" },
+                    { english: "Would she rather drink tea or coffee?", vietnamese: "Cô ấy thà uống trà hay cà phê?" },
+                    { english: "Would we rather walk or take a taxi?", vietnamese: "Chúng tôi thà đi bộ hay đi taxi?" },
+                    { english: "Would he rather read a book or watch TV?", vietnamese: "Anh ấy thà đọc sách hay xem TV?" },
+                    { english: "Would they rather go to the park or stay at home?", vietnamese: "Họ thà đi công viên hay ở nhà?" }
+                ]
+            },
+            {
+                title: '24. Had Better', pairs: [
+                    { english: "I had better finish my homework before dinner.", vietnamese: "Tôi nên làm xong bài tập trước bữa tối." },
+                    { english: "She had better take an umbrella.", vietnamese: "Cô ấy nên mang theo ô." },
+                    { english: "We had better leave now to catch the bus.", vietnamese: "Chúng tôi nên đi ngay để kịp xe buýt." },
+                    { english: "He had better study hard for the exam.", vietnamese: "Anh ấy nên học chăm chỉ cho kỳ thi." },
+                    { english: "They had better listen to the teacher.", vietnamese: "Họ nên nghe lời thầy cô." },
+                    { english: "I had better not forget my keys.", vietnamese: "Tôi không nên quên chìa khóa." },
+                    { english: "She had better not be late for the meeting.", vietnamese: "Cô ấy không nên đến muộn cuộc họp." },
+                    { english: "We had better not waste time.", vietnamese: "Chúng tôi không nên lãng phí thời gian." },
+                    { english: "He had better not skip the class.", vietnamese: "Anh ấy không nên bỏ tiết học." },
+                    { english: "They had better not ignore the rules.", vietnamese: "Họ không nên phớt lờ luật lệ." },
+                    { english: "Had I better finish my homework before dinner?", vietnamese: "Tôi có nên làm xong bài tập trước bữa tối không?" },
+                    { english: "Had she better take an umbrella?", vietnamese: "Cô ấy có nên mang theo ô không?" },
+                    { english: "Had we better leave now to catch the bus?", vietnamese: "Chúng tôi có nên đi ngay để kịp xe buýt không?" },
+                    { english: "Had he better study hard for the exam?", vietnamese: "Anh ấy có nên học chăm chỉ cho kỳ thi không?" },
+                    { english: "Had they better listen to the teacher?", vietnamese: "Họ có nên nghe lời thầy cô không?" }
+                ]
+            },
+            {
+                title: '25. Câu gián tiếp', pairs: [
+                    { english: "He said that he was happy.", vietnamese: "Anh ấy nói rằng anh ấy hạnh phúc." },
+                    { english: "They said that they were going to the park.", vietnamese: "Họ nói rằng họ đang đi đến công viên." },
+                    { english: "He said that she liked chocolate.", vietnamese: "Anh ấy nói rằng cô ấy thích sô cô la." },
+                    { english: "She said that she would help me.", vietnamese: "Cô ấy nói rằng cô ấy sẽ giúp tôi." },
+                    { english: "He said that they had finished their homework.", vietnamese: "Anh ấy nói rằng họ đã hoàn thành bài tập về nhà." },
+                    { english: "He said that he didn't like coffee.", vietnamese: "Anh ấy nói rằng anh ấy không thích cà phê." },
+                    { english: "They said that she wasn't coming to the party.", vietnamese: "Họ nói rằng cô ấy không đến bữa tiệc." },
+                    { english: "He said that they wouldn't go to the cinema.", vietnamese: "Anh ấy nói rằng họ sẽ không đi xem phim." },
+                    { english: "She said that she hadn't seen that movie.", vietnamese: "Cô ấy nói rằng cô ấy chưa xem bộ phim đó." },
+                    { english: "He said that they didn't know the answer.", vietnamese: "Anh ấy nói rằng họ không biết câu trả lời." },
+                    { english: "She asked if I liked pizza.", vietnamese: "Cô ấy hỏi tôi có thích pizza không." },
+                    { english: "He asked whether he was at home.", vietnamese: "Anh ấy hỏi liệu anh ấy có ở nhà không." },
+                    { english: "She asked if they would come tomorrow.", vietnamese: "Cô ấy hỏi liệu họ có đến vào ngày mai không." },
+                    { english: "He asked whether I had finished my homework.", vietnamese: "Anh ấy hỏi liệu tôi đã hoàn thành bài tập về nhà chưa." },
+                    { english: "They asked if she had gone to school yesterday.", vietnamese: "Họ hỏi liệu cô ấy có đi học ngày hôm qua không." },
+                    { english: "She asked me where I lived.", vietnamese: "Cô ấy hỏi tôi sống ở đâu." },
+                    { english: "He asked what my name was.", vietnamese: "Anh ấy hỏi tên tôi là gì." },
+                    { english: "She asked why they were late.", vietnamese: "Cô ấy hỏi tại sao họ lại đến muộn." },
+                    { english: "He asked how I went to school.", vietnamese: "Anh ấy hỏi tôi đi học bằng cách nào." },
+                    { english: "They asked when the class would start.", vietnamese: "Họ hỏi khi nào lớp học sẽ bắt đầu." },
+                    { english: "He told me to close the door.", vietnamese: "Anh ấy bảo tôi đóng cửa lại." },
+                    { english: "She told us not to be late.", vietnamese: "Cô ấy bảo chúng tôi đừng đến muộn." },
+                    { english: "He asked me to help him.", vietnamese: "Anh ấy nhờ tôi giúp anh ấy." },
+                    { english: "She suggested going to the park.", vietnamese: "Cô ấy gợi ý đi đến công viên." },
+                    { english: "He advised me to try to finish my homework.", vietnamese: "Anh ấy khuyên tôi cố gắng hoàn thành bài tập về nhà." }
+                ]
+            },
+            {
+                title: '26. Câu bị động (Nâng cao)', pairs: [
+                    { english: "English is taught by the teacher.", vietnamese: "Tiếng Anh được dạy bởi giáo viên." },
+                    { english: "Math is not taught by the teacher.", vietnamese: "Toán không được dạy bởi giáo viên." },
+                    { english: "Is Science taught by the teacher?", vietnamese: "Khoa học có được dạy bởi giáo viên không?" },
+                    { english: "A letter was written by her.", vietnamese: "Một lá thư đã được viết bởi cô ấy." },
+                    { english: "The homework was not finished by him.", vietnamese: "Bài tập về nhà không được hoàn thành bởi anh ấy." },
+                    { english: "Was the classroom cleaned by them?", vietnamese: "Lớp học có được dọn dẹp bởi họ không?" },
+                    { english: "A new school will be built by them.", vietnamese: "Một ngôi trường mới sẽ được xây dựng bởi họ." },
+                    { english: "The question will not be answered by her.", vietnamese: "Câu hỏi sẽ không được trả lời bởi cô ấy." },
+                    { english: "Will the message be delivered by him?", vietnamese: "Tin nhắn có được gửi bởi anh ấy không?" },
+                    { english: "The house is being painted by them.", vietnamese: "Ngôi nhà đang được sơn bởi họ." },
+                    { english: "A cake is not being made by her.", vietnamese: "Một chiếc bánh không đang được làm bởi cô ấy." },
+                    { english: "Is the car being repaired by them?", vietnamese: "Chiếc xe có đang được sửa chữa bởi họ không?" },
+                    { english: "A book was being read by him.", vietnamese: "Một cuốn sách đang được đọc bởi anh ấy." },
+                    { english: "TV was not being watched by them.", vietnamese: "TV không đang được xem bởi họ." },
+                    { english: "Was a letter being written by her?", vietnamese: "Một lá thư có đang được viết bởi cô ấy không?" },
+                    { english: "The project has been completed by them.", vietnamese: "Dự án đã được hoàn thành bởi họ." },
+                    { english: "The exercise has not been done by him.", vietnamese: "Bài tập không được thực hiện bởi anh ấy." },
+                    { english: "Has the movie been seen by you?", vietnamese: "Bộ phim đã được bạn xem chưa?" },
+                    { english: "The report had been prepared by her.", vietnamese: "Báo cáo đã được chuẩn bị bởi cô ấy." },
+                    { english: "The car had not been fixed by them.", vietnamese: "Chiếc xe đã không được sửa bởi họ." },
+                    { english: "Had the room been cleaned by him?", vietnamese: "Căn phòng đã được dọn dẹp bởi anh ấy chưa?" },
+                    { english: "The problem can be solved by him.", vietnamese: "Vấn đề có thể được giải quyết bởi anh ấy." },
+                    { english: "The rules should not be broken by them.", vietnamese: "Các quy tắc không nên bị phá vỡ bởi họ." },
+                    { english: "Will the task be finished by her?", vietnamese: "Nhiệm vụ sẽ được hoàn thành bởi cô ấy chứ?" },
+                    { english: "English is spoken all over the world.", vietnamese: "Tiếng Anh được nói trên toàn thế giới." }
+                ]
+            },
+            {
+                title: '27. Mệnh đề quan hệ', pairs: [
+                    { english: "The girl who is wearing a red dress is my sister.", vietnamese: "Cô gái đang mặc váy đỏ là em gái tôi." },
+                    { english: "I don't know the boy who is standing over there.", vietnamese: "Tôi không biết cậu bé đang đứng đằng kia." },
+                    { english: "Do you know the teacher who teaches English?", vietnamese: "Bạn có biết giáo viên dạy tiếng Anh không?" },
+                    { english: "The man whom I met yesterday is a doctor.", vietnamese: "Người đàn ông tôi gặp hôm qua là bác sĩ." },
+                    { english: "She didn't invite the people whom she didn't know.", vietnamese: "Cô ấy không mời những người mà cô ấy không biết." },
+                    { english: "Whom did you see at the park?", vietnamese: "Bạn đã gặp ai ở công viên?" },
+                    { english: "The book which is on the table belongs to me.", vietnamese: "Cuốn sách trên bàn thuộc về tôi." },
+                    { english: "I don't like the movie which we watched yesterday.", vietnamese: "Tôi không thích bộ phim mà chúng ta đã xem hôm qua." },
+                    { english: "Which pen did you choose, the blue one or the red one?", vietnamese: "Bạn đã chọn cây bút nào, màu xanh hay màu đỏ?" },
+                    { english: "The dog that barked last night is very friendly.", vietnamese: "Con chó sủa tối qua rất thân thiện." },
+                    { english: "I don't like the song that is playing on the radio.", vietnamese: "Tôi không thích bài hát đang phát trên radio." },
+                    { english: "Do you know the boy that won the competition?", vietnamese: "Bạn có biết cậu bé đã thắng cuộc thi không?" },
+                    { english: "I met a girl whose father is a pilot.", vietnamese: "Tôi gặp một cô gái có bố là phi công." },
+                    { english: "He doesn't know the man whose car was stolen.", vietnamese: "Anh ấy không biết người đàn ông mà xe bị đánh cắp." },
+                    { english: "Do you know the student whose bag is on the floor?", vietnamese: "Bạn có biết học sinh mà cặp đang để trên sàn không?" },
+                    { english: "This is the house where I was born.", vietnamese: "Đây là ngôi nhà mà tôi sinh ra." },
+                    { english: "I don't know the place where they live.", vietnamese: "Tôi không biết nơi họ sống." },
+                    { english: "Can you show me the park where you often play?", vietnamese: "Bạn có thể chỉ cho tôi công viên mà bạn thường chơi không?" },
+                    { english: "I remember the day when we first met.", vietnamese: "Tôi nhớ ngày mà chúng ta gặp nhau lần đầu." },
+                    { english: "She doesn't know the time when the train arrives.", vietnamese: "Cô ấy không biết thời gian tàu đến." },
+                    { english: "Do you remember the year when you moved to this city?", vietnamese: "Bạn có nhớ năm mà bạn chuyển đến thành phố này không?" },
+                    { english: "The teacher who teaches English, which is my favorite subject, is very kind.", vietnamese: "Giáo viên dạy tiếng Anh, môn học yêu thích của tôi, rất tốt bụng." },
+                    { english: "I have a friend whose mother works in a hospital, where I want to volunteer.", vietnamese: "Tôi có một người bạn mà mẹ bạn ấy làm việc trong bệnh viện, nơi tôi muốn làm tình nguyện." },
+                    { english: "That's the day when we visited the museum, which was really interesting.", vietnamese: "Đó là ngày chúng tôi đi thăm bảo tàng, nơi thật sự thú vị." },
+                    { english: "She is the girl who helped the boy whose bag was lost.", vietnamese: "Cô ấy là cô gái đã giúp cậu bé mà cặp bị mất." }
+                ]
+            },
+            {
+                title: '28. Rút gọn mệnh đề quan hệ', pairs: [
+                    { english: "The boy playing football is my brother.", vietnamese: "Cậu bé đang chơi bóng đá là anh trai tôi." },
+                    { english: "The woman teaching English is very kind.", vietnamese: "Người phụ nữ đang dạy tiếng Anh rất tốt bụng." },
+                    { english: "The students studying in the library are quiet.", vietnamese: "Các sinh viên đang học trong thư viện rất yên tĩnh." },
+                    { english: "I don't know the girl not wearing a uniform.", vietnamese: "Tôi không biết cô gái không mặc đồng phục." },
+                    { english: "Do you know the man waiting outside?", vietnamese: "Bạn có biết người đàn ông đang đợi bên ngoài không?" },
+                    { english: "The book written by Jane is interesting.", vietnamese: "Cuốn sách được viết bởi Jane rất thú vị." },
+                    { english: "The house built last year is very big.", vietnamese: "Ngôi nhà được xây năm ngoái rất lớn." },
+                    { english: "The homework done by the students is excellent.", vietnamese: "Bài tập được làm bởi các sinh viên rất xuất sắc." },
+                    { english: "I don't like the cake not baked properly.", vietnamese: "Tôi không thích chiếc bánh không được nướng đúng cách." },
+                    { english: "Did you see the car parked outside?", vietnamese: "Bạn có thấy chiếc xe được đỗ bên ngoài không?" },
+                    { english: "The boy living next door is friendly.", vietnamese: "Cậu bé sống cạnh nhà rất thân thiện." },
+                    { english: "The letter I received yesterday is from my friend.", vietnamese: "Lá thư tôi nhận được hôm qua là từ bạn tôi." },
+                    { english: "The students passed the exam were very happy.", vietnamese: "Các sinh viên đã đậu kỳ thi rất vui." },
+                    { english: "I don't know the girl sitting in the front row.", vietnamese: "Tôi không biết cô gái đang ngồi ở hàng đầu." },
+                    { english: "Do you know the teacher teaching Maths?", vietnamese: "Bạn có biết giáo viên đang dạy Toán không?" },
+                    { english: "The boy with a father who is a doctor is my classmate.", vietnamese: "Cậu bé có bố là bác sĩ là bạn cùng lớp của tôi." },
+                    { english: "The girl with a stolen bag is crying.", vietnamese: "Cô gái với chiếc túi bị đánh cắp đang khóc." }
+                ]
+            },
+            {
+                title: '29. So sánh', pairs: [
+                    { english: "My house is bigger than my friend's house.", vietnamese: "Nhà tôi to hơn nhà bạn tôi." },
+                    { english: "This room isn't cleaner than the kitchen.", vietnamese: "Phòng này không sạch hơn bếp." },
+                    { english: "He doesn't work harder than his colleague.", vietnamese: "Anh ấy không làm việc chăm chỉ hơn đồng nghiệp." },
+                    { english: "Is this bag more expensive than that one?", vietnamese: "Túi này đắt hơn túi kia không?" },
+                    { english: "Does he run faster than you?", vietnamese: "Anh ấy chạy nhanh hơn bạn không?" },
+                    { english: "Are you taller than your brother?", vietnamese: "Bạn cao hơn em trai không?" },
+                    { english: "This is the tallest building in the city.", vietnamese: "Đây là tòa nhà cao nhất thành phố." },
+                    { english: "She is the most intelligent student in the class.", vietnamese: "Cô ấy là học sinh thông minh nhất lớp." },
+                    { english: "Today is the coldest day of the year.", vietnamese: "Hôm nay là ngày lạnh nhất năm." },
+                    { english: "He runs the fastest in our team.", vietnamese: "Anh ấy chạy nhanh nhất đội chúng tôi." },
+                    { english: "This movie is the most interesting I've ever watched.", vietnamese: "Bộ phim này thú vị nhất tôi từng xem." },
+                    { english: "This is not the most difficult exercise in the book.", vietnamese: "Đây không phải là bài tập khó nhất trong sách." },
+                    { english: "He isn't the tallest boy in the class.", vietnamese: "Anh ấy không phải là cậu bé cao nhất lớp." },
+                    { english: "Is this the best restaurant in town?", vietnamese: "Đây có phải là nhà hàng tốt nhất thành phố không?" },
+                    { english: "Who is the fastest runner in your class?", vietnamese: "Ai là người chạy nhanh nhất lớp bạn?" },
+                    { english: "Is this the most expensive phone in the shop?", vietnamese: "Đây có phải là điện thoại đắt nhất cửa hàng không?" },
+                    { english: "The more you practice, the better you become.", vietnamese: "Càng luyện tập, bạn càng giỏi." },
+                    { english: "The faster he runs, the more tired he feels.", vietnamese: "Anh ấy chạy càng nhanh thì càng mệt." },
+                    { english: "The harder you work, the more successful you will be.", vietnamese: "Bạn làm việc càng chăm thì càng thành công." },
+                    { english: "The older you get, the wiser you become.", vietnamese: "Bạn càng lớn tuổi, bạn càng khôn ngoan." },
+                    { english: "The more I read, the more I learn.", vietnamese: "Tôi càng đọc, tôi càng học được nhiều." },
+                    { english: "My house is as big as my friend's house.", vietnamese: "Nhà tôi rộng bằng nhà bạn tôi." },
+                    { english: "She is as tall as her brother.", vietnamese: "Cô ấy cao bằng anh trai cô ấy." },
+                    { english: "Today is as cold as yesterday.", vietnamese: "Hôm nay lạnh bằng hôm qua." },
+                    { english: "He runs as fast as his father.", vietnamese: "Anh ấy chạy nhanh bằng bố anh ấy." },
+                    { english: "This book is as interesting as that one.", vietnamese: "Quyển sách này thú vị bằng quyển kia." },
+                    { english: "My room isn't as clean as the kitchen.", vietnamese: "Phòng tôi không sạch bằng bếp." },
+                    { english: "He isn't as clever as his sister.", vietnamese: "Anh ấy không thông minh bằng chị gái." },
+                    { english: "Today isn't as hot as yesterday.", vietnamese: "Hôm nay không nóng bằng hôm qua." },
+                    { english: "Is your house as big as mine?", vietnamese: "Nhà bạn rộng bằng nhà tôi không?" },
+                    { english: "Is she as tall as her mother?", vietnamese: "Cô ấy cao bằng mẹ cô ấy không?" },
+                    { english: "Does he run as fast as his friend?", vietnamese: "Anh ấy chạy nhanh bằng bạn anh ấy không?" },
+                    { english: "Is this book as interesting as the one you read yesterday?", vietnamese: "Quyển sách này thú vị bằng quyển bạn đọc hôm qua không?" },
+                    { english: "This movie is not as exciting as the one we watched last week.", vietnamese: "Bộ phim này không thú vị bằng bộ phim tuần trước." },
+                    { english: "He is not as tall as his brother.", vietnamese: "Anh ấy không cao bằng anh trai." },
+                    { english: "The test today is not as difficult as the previous one.", vietnamese: "Bài kiểm tra hôm nay không khó bằng bài trước." }
+                ]
+            },
+            {
+                title: '30. Câu giả định (Subjunctive)', pairs: [
+                    { english: "It is important that he should study hard.", vietnamese: "Quan trọng là anh ấy nên học chăm." },
+                    { english: "She suggested that we should go to the park.", vietnamese: "Cô ấy gợi ý chúng tôi nên đi công viên." },
+                    { english: "She suggested that we go to the park.", vietnamese: "Cô ấy gợi ý chúng tôi đi công viên." },
+                    { english: "The teacher insisted that the students should be on time.", vietnamese: "Giáo viên nhấn mạnh học sinh nên đúng giờ." },
+                    { english: "I recommend that you should read this book.", vietnamese: "Tôi khuyên bạn nên đọc cuốn sách này." },
+                    { english: "She suggested that we should try the new restaurant.", vietnamese: "Cô ấy gợi ý chúng tôi nên thử nhà hàng mới." },
+                    { english: "It is important that he should attend the meeting.", vietnamese: "Quan trọng là anh ấy nên tham dự cuộc họp." },
+                    { english: "The doctor demanded that he should take the medicine daily.", vietnamese: "Bác sĩ yêu cầu anh ấy nên uống thuốc hàng ngày." },
+                    { english: "I don't recommend that you should ignore your homework.", vietnamese: "Tôi không khuyên bạn bỏ qua bài tập." },
+                    { english: "She suggested that we should not go out in the rain.", vietnamese: "Cô ấy gợi ý chúng tôi không nên ra ngoài khi trời mưa." },
+                    { english: "The teacher insisted that they should not talk during class.", vietnamese: "Giáo viên nhấn mạnh họ không nên nói chuyện trong lớp." },
+                    { english: "It is not important that he should come today.", vietnamese: "Không quan trọng là anh ấy có nên đến hôm nay không." },
+                    { english: "The manager demanded that the staff should not leave early.", vietnamese: "Quản lý yêu cầu nhân viên không nên về sớm." },
+                    { english: "Did she suggest that we should take a break?", vietnamese: "Cô ấy có gợi ý chúng tôi nên nghỉ không?" },
+                    { english: "Do you recommend that he should join the club?", vietnamese: "Bạn có khuyên anh ấy nên tham gia câu lạc bộ không?" },
+                    { english: "Did the teacher insist that we should submit the report today?", vietnamese: "Giáo viên có nhấn mạnh chúng tôi nên nộp báo cáo hôm nay không?" },
+                    { english: "Is it important that he should learn English?", vietnamese: "Quan trọng là anh ấy có nên học tiếng Anh không?" },
+                    { english: "Did the doctor demand that he should exercise more?", vietnamese: "Bác sĩ có yêu cầu anh ấy nên tập thể dục nhiều hơn không?" }
+                ]
+            },
+            {
+                title: '31. Các loại câu điều kiện', pairs: [
+                    { english: "If you heat water to 100 degrees, it boils.", vietnamese: "Nếu bạn đun nước đến 100 độ, nó sôi." },
+                    { english: "If it rains, the ground gets wet.", vietnamese: "Nếu trời mưa, mặt đất ướt." },
+                    { english: "If you don't water the plants, they die.", vietnamese: "Nếu bạn không tưới cây, chúng chết." },
+                    { english: "What happens if you mix red and blue?", vietnamese: "Chuyện gì xảy ra nếu bạn trộn đỏ và xanh?" },
+                    { english: "If it rains tomorrow, I will stay at home.", vietnamese: "Nếu mai mưa, tôi sẽ ở nhà." },
+                    { english: "If she studies hard, she will pass the exam.", vietnamese: "Nếu cô ấy học chăm, cô ấy sẽ thi đỗ." },
+                    { english: "If he doesn't hurry, he won't catch the bus.", vietnamese: "Nếu anh ấy không nhanh, anh ấy sẽ trễ xe buýt." },
+                    { english: "Will you call me if you arrive early?", vietnamese: "Bạn sẽ gọi tôi nếu bạn đến sớm không?" },
+                    { english: "If I had a lot of money, I would buy a car.", vietnamese: "Nếu tôi có nhiều tiền, tôi sẽ mua ô tô." },
+                    { english: "If she were taller, she would play basketball.", vietnamese: "Nếu cô ấy cao hơn, cô ấy sẽ chơi bóng rổ." },
+                    { english: "If he weren't so tired, he would join us.", vietnamese: "Nếu anh ấy không mệt, anh ấy sẽ tham gia với chúng tôi." },
+                    { english: "Would you travel around the world if you were rich?", vietnamese: "Bạn có đi du lịch vòng quanh thế giới nếu bạn giàu không?" },
+                    { english: "If I had studied harder, I would have passed the exam.", vietnamese: "Nếu tôi học chăm hơn, tôi đã thi đỗ." },
+                    { english: "If they had left earlier, they would have caught the train.", vietnamese: "Nếu họ đi sớm hơn, họ đã kịp tàu." },
+                    { english: "If she hadn't missed the bus, she would have arrived on time.", vietnamese: "Nếu cô ấy không lỡ xe, cô ấy đã đến đúng giờ." },
+                    { english: "Would you have helped me if I had asked?", vietnamese: "Bạn đã giúp tôi nếu tôi yêu cầu không?" },
+                    { english: "If I had studied medicine, I would be a doctor now.", vietnamese: "Nếu tôi học y, giờ tôi đã là bác sĩ." },
+                    { english: "If she had learned English, she would understand the letter.", vietnamese: "Nếu cô ấy học tiếng Anh, cô ấy sẽ hiểu bức thư." },
+                    { english: "If he hadn't eaten too much, he wouldn't feel sick now.", vietnamese: "Nếu anh ấy không ăn quá nhiều, anh ấy sẽ không bị mệt bây giờ." },
+                    { english: "Would she be happier if she had more friends?", vietnamese: "Cô ấy có hạnh phúc hơn nếu cô ấy có nhiều bạn hơn không?" },
+                    { english: "I wish I were taller.", vietnamese: "Tôi ước tôi cao hơn." },
+                    { english: "If only it would stop raining.", vietnamese: "Giá mà trời ngừng mưa." },
+                    { english: "I wish I had studied harder last year.", vietnamese: "Tôi ước tôi đã học chăm hơn năm ngoái." },
+                    { english: "If only I could fly like a bird.", vietnamese: "Giá mà tôi có thể bay như chim." },
+                    { english: "She wishes she were at the beach now.", vietnamese: "Cô ấy ước cô ấy đang ở bãi biển bây giờ." }
+                ]
+            },
+            {
+                title: '32. Cụm động từ (Phrasal Verbs)', pairs: [
+                    { english: "I am looking for my keys.", vietnamese: "Tôi đang tìm chìa khóa của mình." },
+                    { english: "She isn't looking for a new job.", vietnamese: "Cô ấy không tìm việc mới." },
+                    { english: "Are you looking for your book?", vietnamese: "Bạn đang tìm sách của bạn phải không?" },
+                    { english: "Look at the sky!", vietnamese: "Nhìn lên trời kìa!" },
+                    { english: "He doesn't like looking at old photos.", vietnamese: "Anh ấy không thích nhìn ảnh cũ." },
+                    { english: "Can you look at this report for me?", vietnamese: "Bạn có thể xem báo cáo này giúp tôi không?" },
+                    { english: "I am looking forward to the holiday.", vietnamese: "Tôi háo hức kỳ nghỉ." },
+                    { english: "She isn't looking forward to the meeting.", vietnamese: "Cô ấy không mong chờ cuộc họp." },
+                    { english: "Are you looking forward to the party?", vietnamese: "Bạn có háo hức bữa tiệc không?" },
+                    { english: "He turned up late for class.", vietnamese: "Anh ấy đến lớp muộn." },
+                    { english: "She didn't turn up at the party.", vietnamese: "Cô ấy không đến bữa tiệc." },
+                    { english: "Did anyone turn up for the meeting?", vietnamese: "Có ai đến cuộc họp không?" },
+                    { english: "I will come back tomorrow.", vietnamese: "Tôi sẽ trở về ngày mai." },
+                    { english: "He hasn't come back yet.", vietnamese: "Anh ấy chưa trở về." },
+                    { english: "When will you come back from school?", vietnamese: "Khi nào bạn sẽ về từ trường?" },
+                    { english: "Please switch off the lights.", vietnamese: "Làm ơn tắt đèn." },
+                    { english: "He didn't switch off the TV.", vietnamese: "Anh ấy không tắt TV." },
+                    { english: "Can you switch off your phone?", vietnamese: "Bạn có thể tắt điện thoại không?" },
+                    { english: "She takes care of her little brother.", vietnamese: "Cô ấy chăm em trai mình." },
+                    { english: "He doesn't take care of his health.", vietnamese: "Anh ấy không chăm sóc sức khỏe." },
+                    { english: "Who will take care of the dog while we're away?", vietnamese: "Ai sẽ chăm chó khi chúng ta đi vắng?" },
+                    { english: "She made up an excuse for being late.", vietnamese: "Cô ấy bịa ra lý do để đến muộn." },
+                    { english: "He didn't make up after the argument.", vietnamese: "Anh ấy không làm hòa sau cuộc cãi nhau." },
+                    { english: "Did they make up before school?", vietnamese: "Họ đã làm hòa trước giờ học chưa?" },
+                    { english: "He turned down the job offer.", vietnamese: "Anh ấy từ chối lời mời làm việc." },
+                    { english: "She didn't turn down the music.", vietnamese: "Cô ấy không vặn nhỏ nhạc." },
+                    { english: "Did you turn down the invitation?", vietnamese: "Bạn đã từ chối lời mời chưa?" },
+                    { english: "She gave up smoking last year.", vietnamese: "Cô ấy đã từ bỏ hút thuốc năm ngoái." },
+                    { english: "He didn't give up despite the difficulties.", vietnamese: "Anh ấy không từ bỏ mặc dù gặp khó khăn." },
+                    { english: "Did you give up on your plan?", vietnamese: "Bạn có từ bỏ kế hoạch không?" },
+                    { english: "I put off doing my homework until evening.", vietnamese: "Tôi trì hoãn làm bài tập đến tối." },
+                    { english: "She didn't put off the meeting.", vietnamese: "Cô ấy không hoãn cuộc họp." },
+                    { english: "Can we put off the trip until next week?", vietnamese: "Chúng ta có thể hoãn chuyến đi đến tuần sau không?" },
+                    { english: "We ran out of milk yesterday.", vietnamese: "Chúng tôi hết sữa hôm qua." },
+                    { english: "He didn't run out of ideas.", vietnamese: "Anh ấy không cạn ý tưởng." },
+                    { english: "Have we run out of paper?", vietnamese: "Chúng ta đã hết giấy chưa?" },
+                    { english: "I picked up the book from the floor.", vietnamese: "Tôi nhặt cuốn sách trên sàn." },
+                    { english: "She didn't pick up her brother from school.", vietnamese: "Cô ấy không đón em trai ở trường." },
+                    { english: "Can you pick me up at the station?", vietnamese: "Bạn có thể đón tôi ở ga không?" },
+                    { english: "She put on her coat.", vietnamese: "Cô ấy mặc áo khoác." },
+                    { english: "He didn't put on the hat.", vietnamese: "Anh ấy không đội mũ." },
+                    { english: "Did you put on weight during the holiday?", vietnamese: "Bạn có tăng cân trong kỳ nghỉ không?" },
+                    { english: "Please take off your shoes.", vietnamese: "Làm ơn cởi giày ra." },
+                    { english: "He didn't take off his jacket.", vietnamese: "Anh ấy không cởi áo khoác." },
+                    { english: "When will the plane take off?", vietnamese: "Khi nào máy bay cất cánh?" },
+                    { english: "Please turn on the light.", vietnamese: "Làm ơn bật đèn." },
+                    { english: "He didn't turn on the TV.", vietnamese: "Anh ấy không bật TV." },
+                    { english: "Can you turn on the fan?", vietnamese: "Bạn có thể bật quạt không?" },
+                    { english: "The car broke down on the way.", vietnamese: "Xe hỏng giữa đường." },
+                    { english: "She didn't break down after the bad news.", vietnamese: "Cô ấy không suy sụp sau tin xấu." },
+                    { english: "Did your computer break down?", vietnamese: "Máy tính của bạn có hỏng không?" },
+                    { english: "I came across an old photo in my bag.", vietnamese: "Tôi tình cờ tìm thấy một bức ảnh cũ trong túi." },
+                    { english: "She didn't come across any mistakes in the report.", vietnamese: "Cô ấy không tìm thấy lỗi nào trong báo cáo." },
+                    { english: "Have you ever come across this book before?", vietnamese: "Bạn đã từng tình cờ thấy cuốn sách này chưa?" }
+                ]
+            },
+            {
+                title: '33. Từ loại & Cấu trúc danh ngữ', pairs: [
+                    { english: "The arrival of Flight 382 was delayed.", vietnamese: "Chuyến bay 382 bị hoãn." },
+                    { english: "The power of wind can turn turbines.", vietnamese: "Sức gió có thể quay tua-bin." },
+                    { english: "A gesture is an action that shows your feelings.", vietnamese: "Một cử chỉ là hành động thể hiện cảm xúc của bạn." },
+                    { english: "The opening of the new library attracted many students.", vietnamese: "Lễ khai trương thư viện mới thu hút nhiều học sinh." },
+                    { english: "The success of the project depends on teamwork.", vietnamese: "Sự thành công của dự án phụ thuộc vào làm việc nhóm." },
+                    { english: "The arrival of the guests wasn't on time.", vietnamese: "Sự đến của khách không đúng giờ." },
+                    { english: "Was the opening of the museum successful?", vietnamese: "Lễ khai trương bảo tàng có thành công không?" },
+                    { english: "The power of the storm didn't destroy the town.", vietnamese: "Sức mạnh của cơn bão không phá hủy thị trấn." },
+                    { english: "I have three books.", vietnamese: "Tôi có ba cuốn sách." },
+                    { english: "She didn't buy any apples.", vietnamese: "Cô ấy không mua quả táo nào." },
+                    { english: "Are there any chairs in the room?", vietnamese: "Có ghế nào trong phòng không?" },
+                    { english: "I need some water.", vietnamese: "Tôi cần nước." },
+                    { english: "He didn't have any money.", vietnamese: "Anh ấy không có tiền." },
+                    { english: "Is there any information about the exam?", vietnamese: "Có thông tin gì về kỳ thi không?" },
+                    { english: "Everyone is welcome to join the party.", vietnamese: "Mọi người đều được chào đón tham gia bữa tiệc." },
+                    { english: "Someone left their bag on the chair.", vietnamese: "Ai đó để quên túi trên ghế." },
+                    { english: "Nobody knows the answer.", vietnamese: "Không ai biết câu trả lời." },
+                    { english: "Each of the students has a book.", vietnamese: "Mỗi học sinh có một cuốn sách." },
+                    { english: "Either of the options is acceptable.", vietnamese: "Một trong hai lựa chọn đều được." },
+                    { english: "Nobody came to the meeting.", vietnamese: "Không ai đến cuộc họp." },
+                    { english: "Has everyone finished their homework?", vietnamese: "Mọi người đã hoàn thành bài tập chưa?" },
+                    { english: "The teacher, together with her students, is going to the museum.", vietnamese: "Giáo viên cùng với học sinh đi đến bảo tàng." },
+                    { english: "My brother, with his friends, plays football every Sunday.", vietnamese: "Anh trai tôi cùng bạn chơi bóng đá mỗi Chủ Nhật." },
+                    { english: "The manager, together with the staff, was happy with the results.", vietnamese: "Quản lý cùng nhân viên hài lòng với kết quả." },
+                    { english: "The cat, with its kittens, sleeps on the sofa.", vietnamese: "Con mèo cùng đàn con ngủ trên ghế sofa." },
+                    { english: "The president, with his advisors, attends the conference.", vietnamese: "Tổng thống cùng các cố vấn tham dự hội nghị." },
+                    { english: "The teacher, together with the students, isn't absent today.", vietnamese: "Giáo viên cùng học sinh hôm nay không vắng." },
+                    { english: "Is the manager, together with the staff, satisfied with the project?", vietnamese: "Quản lý cùng nhân viên có hài lòng với dự án không?" }
+                ]
+            },
+            {
+                title: '34. Từ nối và giới từ', pairs: [
+                    { english: "I drank water instead of juice.", vietnamese: "Tôi uống nước thay vì nước trái cây." },
+                    { english: "She didn't eat pizza instead of pasta.", vietnamese: "Cô ấy không ăn pizza thay vì mì ống." },
+                    { english: "Did you go to school instead of staying home?", vietnamese: "Bạn đi học thay vì ở nhà phải không?" },
+                    { english: "Apart from English, he can speak French.", vietnamese: "Ngoài tiếng Anh, anh ấy có thể nói tiếng Pháp." },
+                    { english: "I don't know anyone apart from my friends.", vietnamese: "Tôi không biết ai ngoài bạn bè mình." },
+                    { english: "Who is coming apart from you?", vietnamese: "Ai sẽ đến ngoài bạn?" },
+                    { english: "According to the teacher, we have a test tomorrow.", vietnamese: "Theo giáo viên, chúng ta có kiểm tra ngày mai." },
+                    { english: "He didn't follow the instructions according to the manual.", vietnamese: "Anh ấy không làm theo hướng dẫn trong sách." },
+                    { english: "What happened according to the report?", vietnamese: "Chuyện gì đã xảy ra theo báo cáo?" },
+                    { english: "The game was canceled because of rain.", vietnamese: "Trận đấu bị hủy vì trời mưa." },
+                    { english: "He didn't come to school due to illness.", vietnamese: "Anh ấy không đến trường vì ốm." },
+                    { english: "Is the flight delayed because of the storm?", vietnamese: "Chuyến bay bị hoãn vì bão phải không?" },
+                    { english: "In spite of the rain, they played football.", vietnamese: "Mặc dù mưa, họ vẫn chơi bóng đá." },
+                    { english: "He didn't quit despite the difficulties.", vietnamese: "Anh ấy không bỏ cuộc mặc dù khó khăn." },
+                    { english: "Did she go out in spite of being tired?", vietnamese: "Cô ấy có ra ngoài mặc dù mệt không?" },
+                    { english: "I fell asleep during the movie.", vietnamese: "Tôi ngủ trong suốt bộ phim." },
+                    { english: "She didn't talk much during the meeting.", vietnamese: "Cô ấy không nói nhiều trong cuộc họp." },
+                    { english: "What did you do during the holiday?", vietnamese: "Bạn đã làm gì trong kỳ nghỉ?" },
+                    { english: "Choose a number between 1 and 10.", vietnamese: "Chọn một số giữa 1 và 10." },
+                    { english: "He didn't sit between his friends.", vietnamese: "Anh ấy không ngồi giữa bạn bè." },
+                    { english: "Who is sitting between you and Tom?", vietnamese: "Ai đang ngồi giữa bạn và Tom?" },
+                    { english: "She is popular among her classmates.", vietnamese: "Cô ấy được nhiều bạn cùng lớp yêu mến." },
+                    { english: "He didn't feel comfortable among strangers.", vietnamese: "Anh ấy không thoải mái giữa những người lạ." },
+                    { english: "Who is the tallest among them?", vietnamese: "Ai là người cao nhất trong số họ?" },
+                    { english: "We walked through the park.", vietnamese: "Chúng tôi đi bộ qua công viên." },
+                    { english: "She didn't drive through the tunnel.", vietnamese: "Cô ấy không lái xe qua đường hầm." },
+                    { english: "Did you see the river through the window?", vietnamese: "Bạn có nhìn thấy con sông qua cửa sổ không?" },
+                    { english: "He ran across the street.", vietnamese: "Anh ấy chạy băng qua đường." },
+                    { english: "She didn't swim across the lake.", vietnamese: "Cô ấy không bơi qua hồ." },
+                    { english: "Did they walk across the bridge?", vietnamese: "Họ có đi bộ qua cầu không?" },
+                    { english: "The plane flew over the city.", vietnamese: "Máy bay bay qua thành phố." },
+                    { english: "He didn't jump over the fence.", vietnamese: "Anh ấy không nhảy qua hàng rào." },
+                    { english: "Did you look over the documents?", vietnamese: "Bạn có xem qua tài liệu không?" },
+                    { english: "She is as tall as her brother.", vietnamese: "Cô ấy cao bằng anh trai." },
+                    { english: "He isn't as strong as his father.", vietnamese: "Anh ấy không mạnh bằng bố." },
+                    { english: "Is your bag as heavy as mine?", vietnamese: "Túi của bạn có nặng bằng của tôi không?" },
+                    { english: "I like fruits such as apples and oranges.", vietnamese: "Tôi thích các loại trái cây như táo và cam." },
+                    { english: "He didn't eat vegetables such as carrots or broccoli.", vietnamese: "Anh ấy không ăn rau như cà rốt hoặc bông cải." },
+                    { english: "Can you name some animals such as cats and dogs?", vietnamese: "Bạn có thể kể vài con vật như mèo và chó không?" },
+                    { english: "She is not only smart but also hardworking.", vietnamese: "Cô ấy không chỉ thông minh mà còn chăm chỉ." },
+                    { english: "He doesn't speak not only English but also French.", vietnamese: "Anh ấy không chỉ nói tiếng Anh mà còn nói tiếng Pháp." },
+                    { english: "Are they not only talented but also kind?", vietnamese: "Họ không chỉ tài năng mà còn tốt bụng phải không?" }
+                ]
+            }
+        ];
+
+        // --- Components ---
+        const SpeakerIcon = ({ className }) => (
+            React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", className: className || "h-6 w-6", fill: "none", viewBox: "0 0 24 24", stroke: "currentColor", strokeWidth: 2 },
+                React.createElement('path', { strokeLinecap: "round", strokeLinejoin: "round", d: "M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" })
+            )
+        );
+
+        const App = () => {
+            const [appState, setAppState] = useState(AppState.SELECT_TOPIC);
+            const [selectedTopic, setSelectedTopic] = useState(null);
+
+            const [sentences, setSentences] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [gameState, setGameState] = useState(GameState.READ);
+            const [isSpeaking, setIsSpeaking] = useState(false);
+            
+            // New state for voice selection
+            const [availableVoices, setAvailableVoices] = useState([]);
+            const [selectedVoiceName, setSelectedVoiceName] = useState('');
+            
+            const canSpeak = 'speechSynthesis' in window;
+
+            // Load voices on mount
+            useEffect(() => {
+                if (canSpeak) {
+                    const loadVoices = () => {
+                        const voices = window.speechSynthesis.getVoices();
+                        setAvailableVoices(voices);
+                        
+                        // Try to set a default English voice if none selected
+                        if (!selectedVoiceName && voices.length > 0) {
+                            const defaultVoice = voices.find(v => v.default && v.lang.startsWith('en')) || 
+                                               voices.find(v => v.lang.startsWith('en')) || 
+                                               voices[0];
+                            if (defaultVoice) {
+                                setSelectedVoiceName(defaultVoice.name);
+                            }
+                        }
+                    };
+
+                    // Initial load
+                    loadVoices();
+
+                    // Event listener for async voice loading (Chrome needs this)
+                    window.speechSynthesis.onvoiceschanged = loadVoices;
+
+                    return () => {
+                        window.speechSynthesis.onvoiceschanged = null;
+                    };
+                }
+            }, [canSpeak, selectedVoiceName]);
+
+            const shuffleSentences = useCallback((pairs) => {
+                return [...pairs].sort(() => Math.random() - 0.5);
+            }, []);
+
+            const currentPair = useMemo(() => {
+                if (sentences.length === 0) {
+                    return { english: 'Loading...', vietnamese: 'Đang tải...' };
+                }
+                return sentences[currentIndex];
+            }, [sentences, currentIndex]);
+
+            const handleSpeak = useCallback((textToSpeak) => {
+                if (canSpeak && textToSpeak && textToSpeak !== 'Loading...') {
+                    let textWithoutEmoji = textToSpeak;
+                    // Find the index of the last punctuation mark (. ! ?)
+                    const lastPunctuationIndex = Math.max(
+                        textToSpeak.lastIndexOf('.'),
+                        textToSpeak.lastIndexOf('!'),
+                        textToSpeak.lastIndexOf('?')
+                    );
+
+                    // If a punctuation mark is found and it's not the last character
+                    if (lastPunctuationIndex > -1 && lastPunctuationIndex < textToSpeak.length - 1) {
+                        // Check if there are non-whitespace characters after the punctuation (i.e., an emoji)
+                        if (textToSpeak.substring(lastPunctuationIndex + 1).trim().length > 0) {
+                            // Slice the string to get only the part up to and including the punctuation
+                            textWithoutEmoji = textToSpeak.substring(0, lastPunctuationIndex + 1);
+                        }
+                    }
+                    
+                    const utterance = new SpeechSynthesisUtterance(textWithoutEmoji);
+                    
+                    // Set the selected voice
+                    if (selectedVoiceName) {
+                        const voice = availableVoices.find(v => v.name === selectedVoiceName);
+                        if (voice) {
+                            utterance.voice = voice;
+                        }
+                    } else {
+                         // Fallback to English language setting
+                         utterance.lang = 'en-US';
+                    }
+
+                    utterance.onstart = () => setIsSpeaking(true);
+                    utterance.onend = () => setIsSpeaking(false);
+                    utterance.onerror = () => setIsSpeaking(false);
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(utterance);
+                }
+            }, [canSpeak, availableVoices, selectedVoiceName]);
+
+            const handleTopicSelect = useCallback((topic) => {
+                setSelectedTopic(topic);
+                setSentences(shuffleSentences(topic.pairs));
+                setCurrentIndex(0);
+                setGameState(GameState.READ);
+                setAppState(AppState.PLAY_GAME);
+            }, [shuffleSentences]);
+
+            const handleBackToTopics = useCallback(() => {
+                setAppState(AppState.SELECT_TOPIC);
+                setSelectedTopic(null);
+                setSentences([]);
+            }, []);
+            
+            const handleRestart = useCallback(() => {
+                if (selectedTopic) {
+                    setSentences(shuffleSentences(selectedTopic.pairs));
+                    setCurrentIndex(0);
+                    setGameState(GameState.READ);
+                }
+            }, [selectedTopic, shuffleSentences]);
+
+            const handleNextAction = useCallback(() => {
+                window.speechSynthesis.cancel();
+                if (gameState === GameState.READ) {
+                    setGameState(GameState.TRANSLATE);
+                } else if (gameState === GameState.TRANSLATE) {
+                    setGameState(GameState.REVEAL);
+                } else if (gameState === GameState.REVEAL) {
+                    if (currentIndex === sentences.length - 1) {
+                        setGameState(GameState.COMPLETE);
+                    } else {
+                        setCurrentIndex((prevIndex) => prevIndex + 1);
+                        setGameState(GameState.READ);
+                    }
+                }
+            }, [gameState, sentences.length, currentIndex]);
+            
+            const renderTopicSelection = () => (
+                React.createElement('div', { className: "w-full max-w-6xl mx-auto animate-fade-in" },
+                    React.createElement('header', { className: "text-center py-8" },
+                        React.createElement('h1', { className: "text-3xl sm:text-4xl font-bold text-sky-800" }, "Bilingual Flashcards 🇻🇳🇬🇧"),
+                        React.createElement('p', { className: "text-lg text-slate-600 mt-2" }, "Choose a topic to start practicing!")
+                    ),
+                    React.createElement('div', { className: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4" },
+                        TOPICS_DATA.map(topic => (
+                            React.createElement('button', {
+                                key: topic.title,
+                                onClick: () => handleTopicSelect(topic),
+                                className: "bg-white/70 backdrop-blur-md p-4 rounded-lg shadow-md hover:shadow-xl text-slate-800 font-semibold text-center transition-all duration-300 ease-in-out transform hover:-translate-y-1 hover:scale-105"
+                            }, topic.title)
+                        ))
+                    )
+                )
+            );
+
+            const renderGame = () => {
+                const progress = sentences.length > 0 ? ((currentIndex + 1) / sentences.length) * 100 : 0;
+                const progressText = sentences.length > 0 ? `${currentIndex + 1} / ${sentences.length}` : '0 / 0';
+                const buttonText = (() => {
+                     switch (gameState) {
+                        case GameState.READ: return "Practice Translation";
+                        case GameState.TRANSLATE: return "Show English Answer";
+                        case GameState.REVEAL: return "Next Sentence →";
+                        default: return "Next";
+                    }
+                })();
+
+                return (
+                    React.createElement('div', { className: "w-full max-w-4xl flex-grow flex flex-col animate-fade-in" },
+                        React.createElement('header', { className: "text-center py-4 relative" },
+                             React.createElement('button', {
+                                onClick: handleBackToTopics,
+                                className: "absolute left-0 top-1/2 -translate-y-1/2 text-indigo-600 hover:text-indigo-800 font-semibold transition-colors duration-200 p-2 rounded-md hover:bg-indigo-100"
+                            }, "← Change Topic"),
+                            React.createElement('h1', { className: "text-3xl sm:text-4xl font-bold text-sky-800" }, selectedTopic?.title || "Bilingual Flashcards"),
+                            React.createElement('p', { className: "text-lg text-slate-600 mt-1" }, "English & Vietnamese Practice")
+                        ),
+                        
+                        // Voice Selector UI
+                        canSpeak && availableVoices.length > 0 && React.createElement('div', { className: "flex justify-center mt-2 mb-4" },
+                            React.createElement('div', { className: "flex items-center gap-2 bg-white/50 backdrop-blur-sm px-3 py-1 rounded-full border border-indigo-100 shadow-sm" },
+                                React.createElement('span', { className: "text-sm font-medium text-indigo-800" }, "Voice:"),
+                                React.createElement('select', {
+                                    value: selectedVoiceName,
+                                    onChange: (e) => setSelectedVoiceName(e.target.value),
+                                    className: "bg-transparent text-sm text-indigo-900 focus:outline-none cursor-pointer max-w-[150px] sm:max-w-[250px] truncate"
+                                },
+                                availableVoices.map(voice => 
+                                    React.createElement('option', { key: voice.name, value: voice.name }, 
+                                        `${voice.name} (${voice.lang})`
+                                    )
+                                ))
+                            )
+                        ),
+                        
+                        React.createElement('div', { className: "w-full mb-4" },
+                            React.createElement('div', { className: "flex justify-between items-center text-sm text-slate-600 mb-1 px-1" },
+                                React.createElement('span', null, "Progress"),
+                                React.createElement('span', { className: "font-medium" }, gameState === GameState.COMPLETE ? `Complete! 🎉` : progressText)
+                            ),
+                            React.createElement('div', { className: "w-full h-3 bg-slate-300/80 rounded-full overflow-hidden" },
+                                React.createElement('div', {
+                                    className: "h-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-500 ease-out",
+                                    style: { width: `${gameState === GameState.COMPLETE ? 100 : progress}%` }
+                                })
+                            )
+                        ),
+
+                        React.createElement('div', { className: "flex-grow flex items-center justify-center" },
+                            React.createElement('div', { className: "bg-white/70 backdrop-blur-md rounded-2xl shadow-lg p-6 sm:p-10 md:p-12 w-full text-center flex flex-col justify-center min-h-[350px] md:min-h-[450px]" },
+                                gameState === GameState.READ && (
+                                    React.createElement('div', { className: "space-y-6 animate-fade-in" },
+                                        React.createElement('div', null,
+                                            React.createElement('p', { className: "text-sm font-medium text-indigo-600 mb-2" }, "READ (Tiếng Anh)"),
+                                            React.createElement('div', { className: "flex items-center justify-center gap-x-4" },
+                                                React.createElement('p', { className: "text-3xl md:text-5xl font-semibold text-slate-900" }, currentPair.english),
+                                                canSpeak && React.createElement('button', { onClick: () => handleSpeak(currentPair.english), disabled: isSpeaking, className: `p-3 rounded-full transition-all duration-200 disabled:cursor-wait ${isSpeaking ? 'text-sky-600 bg-sky-100 animate-pulse' : 'text-slate-500 hover:bg-sky-100'}`, 'aria-label': "Read sentence aloud" }, React.createElement(SpeakerIcon, { className: "h-7 w-7" }))
+                                            )
+                                        ),
+                                        React.createElement('hr', { className: "border-slate-300 w-1/4 mx-auto" }),
+                                        React.createElement('div', null,
+                                            React.createElement('p', { className: "text-sm text-slate-500 mb-2" }, "TRANSLATION (Tiếng Việt)"),
+                                            React.createElement('p', { className: "text-xl md:text-3xl text-slate-700" }, currentPair.vietnamese)
+                                        )
+                                    )
+                                ),
+                                gameState === GameState.TRANSLATE && (
+                                    React.createElement('div', { className: "space-y-4 animate-fade-in" },
+                                        React.createElement('p', { className: "text-sm font-medium text-indigo-600 mb-2" }, "TRANSLATE THIS TO ENGLISH"),
+                                        React.createElement('p', { className: "text-3xl md:text-5xl font-semibold text-slate-900" }, currentPair.vietnamese)
+                                    )
+                                ),
+                                gameState === GameState.REVEAL && (
+                                     React.createElement('div', { className: "space-y-6 animate-fade-in" },
+                                        React.createElement('div', null,
+                                            React.createElement('p', { className: "text-sm text-slate-500 mb-2" }, "YOUR SENTENCE (Tiếng Việt)"),
+                                            React.createElement('p', { className: "text-xl md:text-3xl text-slate-700" }, currentPair.vietnamese)
+                                        ),
+                                        React.createElement('hr', { className: "border-slate-300 w-1/4 mx-auto" }),
+                                        React.createElement('div', null,
+                                            React.createElement('p', { className: "text-sm font-medium text-indigo-600 mb-2" }, "CORRECT ANSWER (Tiếng Anh)"),
+                                             React.createElement('div', { className: "flex items-center justify-center gap-x-4" },
+                                                React.createElement('p', { className: "text-3xl md:text-5xl font-semibold text-slate-900" }, currentPair.english),
+                                                canSpeak && React.createElement('button', { onClick: () => handleSpeak(currentPair.english), disabled: isSpeaking, className: `p-3 rounded-full transition-all duration-200 disabled:cursor-wait ${isSpeaking ? 'text-sky-600 bg-sky-100 animate-pulse' : 'text-slate-500 hover:bg-sky-100'}`, 'aria-label': "Read sentence aloud" }, React.createElement(SpeakerIcon, { className: "h-7 w-7" }))
+                                            )
+                                        )
+                                    )
+                                ),
+                                gameState === GameState.COMPLETE && (
+                                     React.createElement('div', { className: "space-y-4 animate-fade-in text-center" },
+                                        React.createElement('p', { className: "text-6xl md:text-7xl" }, "🎉"),
+                                        React.createElement('h2', { className: "text-3xl md:text-4xl font-bold text-sky-800" }, "Topic Complete!"),
+                                        React.createElement('p', { className: "text-lg text-slate-600" }, "You've finished all sentences for this topic."),
+                                        React.createElement('div', { className: "flex flex-col sm:flex-row items-center justify-center gap-4 mt-8" },
+                                            React.createElement('button', {
+                                                onClick: handleRestart,
+                                                className: "w-full sm:w-auto bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-lg py-3 px-6 rounded-full shadow-lg hover:shadow-indigo-500/50 transform hover:-translate-y-1 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-indigo-300"
+                                            }, "Play Topic Again 🔄"),
+                                            React.createElement('button', {
+                                                onClick: handleBackToTopics,
+                                                className: "w-full sm:w-auto bg-sky-500 hover:bg-sky-600 text-white font-bold text-lg py-3 px-6 rounded-full shadow-lg hover:shadow-sky-500/50 transform hover:-translate-y-1 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-sky-300"
+                                            }, "Choose Another Topic 📚")
+                                        )
+                                     )
+                                )
+                            )
+                        ),
+
+                        React.createElement('div', { className: "sticky bottom-0 py-4 mt-auto bg-slate-100/50 backdrop-blur-sm -mx-4 px-4 sm:-mx-6 sm:px-6" },
+                           gameState !== GameState.COMPLETE && React.createElement('button', {
+                                onClick: handleNextAction,
+                                disabled: sentences.length === 0,
+                                className: "w-full max-w-md mx-auto bg-indigo-500 hover:bg-indigo-600 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-bold text-lg py-4 px-8 rounded-full shadow-lg hover:shadow-indigo-500/50 transform hover:-translate-y-1 transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-indigo-300"
+                            }, buttonText)
+                        )
+                    )
+                );
+            }
+
+            return (
+                React.createElement('main', { className: "min-h-screen bg-gradient-to-br from-slate-100 to-sky-200 text-slate-800 flex flex-col items-center justify-center p-4 sm:p-6 font-sans" },
+                   appState === AppState.SELECT_TOPIC ? renderTopicSelection() : renderGame()
+                )
+            );
+        };
+        
+        const rootElement = document.getElementById('root');
+        if (!rootElement) {
+          throw new Error("Could not find root element to mount to");
+        }
+
+        const root = ReactDOM.createRoot(rootElement);
+        root.render(
+          React.createElement(React.StrictMode, null, React.createElement(App, null))
+        );
+    </script>
+</body>
+</html>
